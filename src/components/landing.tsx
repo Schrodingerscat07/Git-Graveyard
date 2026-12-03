@@ -1,17 +1,20 @@
 'use client';
 
-import { BookOpen, CircleHelp, DoorOpen, GitBranch, GitFork, KeyRound, Link2, LoaderCircle, Settings, X } from 'lucide-react';
+import { BookOpen, CircleHelp, DoorOpen, GitBranch, GitFork, KeyRound, Link2, LoaderCircle, Map, Settings, X } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { preload } from 'react-dom';
 import { demo } from '@/lib/demo';
 import { labels, parseRepository, sections, type CommitDetail, type Page, type Section, type Snapshot, type Source } from '@/lib/repository';
 import { useRepository } from './repository-provider';
-import { Entrance, hallBackdrop, reducedMotionQuery } from './entrance';
+import { hallBackdrop, hallPath, findRoom } from '@/lib/rooms';
+import { Entrance, reducedMotionQuery } from './entrance';
+import { MansionBackdrop, MansionDoors, MansionMap } from './mansion-scene';
 import { useGateAmbience, usePreferences } from './preferences';
 type Session = { connected: boolean; configured: boolean; installUrl?: string };
 type AuthorizedItem = { id: number; title: string; url?: string; private?: boolean };
 type AccountPage = { items: AuthorizedItem[]; nextPage: number | null };
-type View = 'record' | 'picker' | 'about' | 'settings';
+type View = 'record' | 'picker' | 'about' | 'settings' | 'map';
 
 async function read<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, options);
@@ -29,9 +32,13 @@ export function Landing() {
   const [section, setSection] = useState<Section>('branches');
   const [commitDetail, setCommitDetail] = useState<CommitDetail | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
-  const [location, setLocation] = useState<'gate' | 'intro' | 'hall'>('gate');
+  const pathname = usePathname();
+  const router = useRouter();
+  const room = pathname.startsWith('/mansion/') ? findRoom(pathname.split('/')[2]) : undefined;
+  const [entrance, setEntrance] = useState(false);
+  const location = room ? 'hall' : entrance ? 'intro' : 'gate';
   const { preferences, update } = usePreferences();
-  useGateAmbience(!preferences.muted && !panelOpen && location !== 'hall');
+  useGateAmbience(!preferences.muted && !panelOpen && !room);
   const [session, setSession] = useState<Session | null>(null);
   const [accounts, setAccounts] = useState<AccountPage | null>(null);
   const [installation, setInstallation] = useState<AuthorizedItem | null>(null);
@@ -40,15 +47,17 @@ export function Landing() {
   const input = useRef<HTMLInputElement>(null);
   const hallHeading = useRef<HTMLHeadingElement>(null);
   const refocusGate = useRef(false);
-  const arrive = useCallback(() => setLocation('hall'), []);
+  const arrive = useCallback(() => router.push(hallPath), [router]);
 
   useEffect(() => {
-    if (location === 'hall') hallHeading.current?.focus();
-    if (location === 'gate' && refocusGate.current) {
+    dialog.current?.close();
+    setEntrance(false);
+    if (room) hallHeading.current?.focus();
+    if (!room && refocusGate.current) {
       refocusGate.current = false;
       input.current?.focus();
     }
-  }, [location]);
+  }, [pathname, room]);
 
   function beginEntrance(repository: Snapshot) {
     preload(hallBackdrop, { as: 'image' });
@@ -58,7 +67,8 @@ export function Landing() {
     setCommitDetail(null);
     setSelected(repository);
     setSection('branches');
-    setLocation(preferences.reducedMotion || matchMedia(reducedMotionQuery).matches ? 'hall' : 'intro');
+    if (preferences.reducedMotion || matchMedia(reducedMotionQuery).matches) arrive();
+    else setEntrance(true);
   }
 
   function returnToGate() {
@@ -66,7 +76,7 @@ export function Landing() {
     if (location === 'gate') input.current?.focus();
     else {
       refocusGate.current = true;
-      setLocation('gate');
+      router.push('/');
     }
   }
 
@@ -215,36 +225,29 @@ export function Landing() {
   const dataMode = selected ? selected.source === 'demo' ? 'Demo' : 'Live' : 'No repository selected';
 
   return <main className="landing" data-location={location} data-reduced-motion={preferences.reducedMotion} data-reading={panelOpen}>
-    <div className="backdrop" aria-hidden="true">
-      {location !== 'hall' && <div className="mansion" />}
-      {location !== 'gate' && <div className="hall-backdrop" />}
-      <div className="veil" />
-      {location !== 'hall' && <>
-        <div className="fog fog-one" /><div className="fog fog-two" />
-        {!preferences.noScares && <div className="apparition" />}
-        <div className="lantern" />
-      </>}
-      {location === 'intro' && <div className="entrance-doors"><i /><i /></div>}
-    </div>
+    <MansionBackdrop room={room} entrance={location === 'intro'} scareEnabled={!preferences.noScares}
+      still={preferences.reducedMotion || panelOpen} />
     <div className="screen-frame" aria-hidden="true"><i/><i/><i/><i/></div>
     {location !== 'intro' && <header className="topbar">
       <div className="crest" aria-label="Current location and repository">
-        <GitBranch size={16} aria-hidden="true" /><span>{location === 'hall' ? 'Entrance Hall' : 'Manor Gate'}</span><span className="hud-mode">{dataMode}</span>
+        <GitBranch size={16} aria-hidden="true" /><span>{room?.name ?? 'Manor Gate'}</span><span className="hud-mode">{dataMode}</span>
         {selected && <span className="hud-repository" title={selected.repository.full_name}>{selected.repository.full_name}</span>}
       </div>
       <div className="hud-actions">
+        {room && <button className="about" disabled={busy} onClick={() => open('map')}><Map size={16} /> Map</button>}
         <button className="about" disabled={busy} onClick={() => open('settings')}><Settings size={16} /> Settings</button>
         <button className="about" disabled={busy} onClick={() => open('about')}><CircleHelp size={16} /> About</button>
       </div>
     </header>}
     {location === 'intro' && <Entrance onFinish={arrive} />}
-    {location === 'hall' && selected && <section className="threshold hall-threshold" aria-labelledby="hall-title">
+    {room && <section className="threshold hall-threshold" aria-labelledby="hall-title">
       <div className="ornament" aria-hidden="true"><span /><i /><span /></div>
-      <h1 id="hall-title" ref={hallHeading} tabIndex={-1}>Entrance Hall</h1>
-      <p className="hall-repository">{selected.repository.full_name} <span>· {dataMode}</span></p>
+      <h1 id="hall-title" ref={hallHeading} tabIndex={-1}>{room.name}</h1>
+      {room.description && <p className="room-description">{room.description}</p>}
+      <MansionDoors room={room} />
       <div className="hall-actions">
-        <button className="primary" onClick={() => open('record')}><BookOpen size={18} /> Investigate repository</button>
-        <button className="secondary" onClick={returnToGate}><DoorOpen size={18} /> Return to gate</button>
+        {selected && <button className="primary" disabled={busy} onClick={() => open('record')}><BookOpen size={18} /> Investigate repository</button>}
+        <button className={selected ? 'secondary' : 'primary'} onClick={returnToGate}><DoorOpen size={18} /> {selected ? 'Return to gate' : 'Choose repository at gate'}</button>
       </div>
     </section>}
     {location === 'gate' && <section className="threshold" aria-labelledby="title">
@@ -276,6 +279,7 @@ export function Landing() {
       onClose={() => setPanelOpen(false)} onCancel={event => { if (busy) event.preventDefault(); }}>
       <button className="close" aria-label="Close" disabled={busy} onClick={() => dialog.current?.close()}><X size={21} /></button>
       {view === 'about' && <><h2 id="dialog-title">About GitGraveyard</h2><p>Choose a GitHub repository to see its branches, commits, contributors, open pull requests, and files. The demo uses a fictional repository.</p><p>The entrance opens into the hall, where you can investigate the selected repository.</p></>}
+      {view === 'map' && room && <MansionMap current={room.id} onTravel={() => dialog.current?.close()} />}
       {view === 'settings' && <>
         <h2 id="dialog-title">Settings</h2>
         <div className="settings-list">

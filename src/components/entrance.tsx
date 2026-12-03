@@ -3,7 +3,6 @@
 import { useEffect, useRef } from 'react';
 import { SkipForward } from 'lucide-react';
 
-export const hallBackdrop = '/mansion-hall.webp';
 export const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
 const entranceDurationMs = 10_000;
 

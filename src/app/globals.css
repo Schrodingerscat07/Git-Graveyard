@@ -149,7 +149,12 @@ form label { display: block; margin-bottom: .55rem; color: #e1d0b3; font-weight:
 
 /* Stage 02 · Manor entrance */
 .hall-backdrop, .entrance-doors { position: absolute; inset: 0; }
-.hall-backdrop { background: #241a12 url('/mansion-hall.webp') center / cover no-repeat; }
+.hall-backdrop {
+  background: #241a12 var(--scene-image) var(--scene-position, center) / cover no-repeat;
+  transform-origin: var(--scene-position, center);
+  transform: translate3d(var(--camera-x, 0px), var(--camera-y, 0px), 0) scale(calc(var(--scene-zoom, 1) + .025));
+  transition: transform 180ms ease-out;
+}
 .landing[data-location="intro"] { align-content: center; padding: 2rem; }
 .landing[data-location="intro"] .mansion { animation: entrance-approach 10s cubic-bezier(.28, .12, .44, 1) both; }
 .landing[data-location="intro"] .hall-backdrop { animation: entrance-reveal 10s linear both; }
@@ -169,8 +174,6 @@ form label { display: block; margin-bottom: .55rem; color: #e1d0b3; font-weight:
 .hall-threshold { margin-bottom: clamp(.5rem, 5vh, 3rem); }
 .hall-threshold h1 { font-size: clamp(2rem, 7vw, 5.25rem); text-wrap: balance; }
 .hall-threshold h1:focus { outline: none; }
-.hall-repository { color: var(--parchment); margin: .55rem 0 1.15rem; overflow-wrap: anywhere; text-shadow: 0 2px 8px #000; }
-.hall-repository span { color: var(--brass); }
 .hall-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
 @keyframes entrance-approach { from { transform: scale(1); } to { transform: scale(1.27) translateY(-2.5%); } }
 @keyframes entrance-reveal { 0%, 74% { opacity: 0; } 75%, 100% { opacity: 1; } }
@@ -189,4 +192,88 @@ form label { display: block; margin-bottom: .55rem; color: #e1d0b3; font-weight:
   .landing[data-location="intro"] { padding-inline: 1rem; }
   .entrance-skip { right: 1.15rem; bottom: 1.15rem; }
   .hall-actions { flex-direction: column; }
+}
+
+/* Stage 03 · Shared room scenes */
+.landing[data-location="hall"] { padding-top: clamp(8rem, 26svh, 15rem); }
+.landing[data-location="hall"] .fog { opacity: .21; }
+.landing[data-location="hall"] .lantern { left: 51%; top: 39%; }
+.landing[data-reduced-motion="true"] :is(.hall-backdrop, .room-scenery) { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .hall-backdrop, .room-scenery { transition: none; }
+}
+
+.room-scenery {
+  position: absolute;
+  inset: -1.2rem;
+  pointer-events: none;
+  transform: translate3d(calc(var(--camera-x, 0px) * -1.4), calc(var(--camera-y, 0px) * -1.4), 0);
+  transition: transform 180ms ease-out;
+}
+.room-scenery[data-scenery="graveyard"],
+.room-scenery[data-scenery="dungeon"] {
+  background:
+    repeating-linear-gradient(90deg, #050505 0 8px, #34322a 9px 11px, transparent 12px min(7vw, 5rem)),
+    linear-gradient(180deg, transparent 65%, #040506 94%);
+  mask-image: linear-gradient(0deg, #000 0%, transparent 38%, transparent 71%, #0009 100%);
+}
+.room-scenery[data-scenery="dungeon"] {
+  background-color: #09070580;
+  mask-image: linear-gradient(90deg, #000 0%, #0005 27%, transparent 43%, transparent 56%, #0005 77%, #000 100%);
+}
+.room-scenery[data-scenery="basement"] {
+  background: repeating-linear-gradient(106deg, #0d0b09 0 18px, transparent 20px 115px);
+  mask-image: linear-gradient(180deg, #000 0%, transparent 35%);
+}
+.room-scenery[data-scenery="library"] {
+  background: repeating-linear-gradient(90deg, #1f110b 0 7px, #664429 8px 10px, #291a12 12px 20px);
+  mask-image: linear-gradient(90deg, #000 0%, transparent 22%, transparent 82%, #000 100%);
+}
+.room-scenery[data-scenery="chapel"] {
+  background: radial-gradient(ellipse 48% 78% at 50% 87%, transparent 88%, #241611 89% 91%, #59422c 91.25%, #120d0b 93%);
+  opacity: .76;
+}
+.room-scenery[data-scenery="observatory"],
+.room-scenery[data-scenery="clock-tower"] {
+  background: radial-gradient(circle at 77% 32%, transparent 0 8rem, #b69057a0 8rem 8.1rem, transparent 8.17rem 9rem, #28190f 9rem 9.25rem, transparent 9.3rem);
+}
+.room-scenery[data-scenery="clock-tower"] {
+  background: repeating-conic-gradient(from 0deg at 77% 32%, #d6ae6f70 0deg 1deg, transparent 1deg 30deg);
+  mask-image: radial-gradient(circle at 77% 32%, transparent 0 7rem, #000 7.1rem 8rem, transparent 8.1rem);
+}
+.room-description { color: var(--parchment); margin: .65rem 0 1rem; text-shadow: 0 2px 12px #000; }
+.mansion-doors {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  justify-items: stretch;
+  gap: .45rem;
+  margin: 1rem auto;
+}
+.mansion-doors:has(.room-door:only-child) { display: flex; justify-content: center; }
+.room-door { text-decoration: none; min-width: 0; padding-inline: .45rem; }
+.mansion-map {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .55rem;
+}
+.map-stop {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 3rem;
+  border: 1px solid var(--edge);
+  padding: .55rem;
+  color: var(--parchment);
+  text-decoration: none;
+  text-align: center;
+  background: #271d13;
+}
+.map-stop:first-child { grid-column: 1 / -1; border-bottom-color: #d1ad71; }
+.map-stop:hover, .map-stop.current { background: #3b2a18; border-color: var(--brass); }
+.map-stop small { color: var(--brass); }
+@media (max-width: 560px) {
+  .landing[data-location="hall"] { padding-top: 12rem; }
+  .mansion-doors, .mansion-map { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hall-threshold { margin-bottom: 0; }
+  .room-scenery { transition: none; }
 }

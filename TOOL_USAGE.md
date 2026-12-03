@@ -19,3 +19,8 @@ Create a brand new original photorealistic cinematic landscape background plate 
 ### Original hall artwork prompt
 
 Create an original photorealistic 16:9 environment plate for GitGraveyard’s Victorian entrance hall, filmed from the newly opened front doors at eye level. Image 1 is architectural direction: dark carved walnut, brass candle fixtures, marble flooring, imposing stairs and tall arch. Design a distinct believable floor plan with a broad staircase straight ahead splitting into a gallery, tall arched passage on the left, carved console on the right and a small antique clock, compatible with the Gothic exterior. Image 2 guides the quiet haunted atmosphere and left-right visual balance; image 3 guides restrained amber highlights against deep shadow and clear foreground for a separately coded control panel. Warm candlelight and cold moonlight from high windows, fine architectural detail, dark readable corners, centered stairs for narrow crops, lower third clear for interface. Cinematic live-action gothic horror, subtle dust, believable practical lighting. Empty environment, no people, spirits, text, UI, or watermark.
+
+## Stage 03 · Shared mansion shell
+
+- Codex reviewed the three Stage 03 references, then reused the existing original gate and hall images for the scene shell and themed room crops. CSS supplies the room foregrounds and depth. No new generated images or Kiro runtime were used.
+- Browser checks covered keyboard door and return navigation, map quick travel, browser Back, direct links, unknown room handling, live and demo session continuity, and desktop/mobile screenshots. Build and TypeScript checks passed.

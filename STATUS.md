@@ -26,6 +26,16 @@
 - Inspected the entrance and hall at 1440 × 900 and the hall at 390 × 844. The mobile viewport had no horizontal overflow. Production build and TypeScript checks passed.
 - The original hall backdrop is a 1672 × 941 WebP at about 229 KB. Builder-kit reference images remain local. Credentialed GitHub authorization was not exercised in this stage.
 
-## Stages 03–16
+## Stage 03 · Shared mansion shell
+
+**Complete**
+
+- Added a shared 2.5D scene and room registry for the Entrance Hall, Branch Graveyard, Dungeon, Basement, Library, Chapel, Observatory, and Clock Tower. Rooms have direct URLs, keyboard-operable doors, a return path to the hall, and a map with quick travel and a current-location marker.
+- The shared backdrop layers photo crops, foreground scenery, low fog, warm light, and subtle pointer parallax. Existing motion settings and investigation panels stop parallax. The Stage 02 entrance uses the same scene and leads to the hall route.
+- Verified all seven outbound doors and their return links by keyboard, map quick travel, browser Back, a direct Chapel link, and the 404 for an unknown room. Verified Demo continuity in the Observatory and live octocat/Hello-World metadata in the Library. Inspected the hall at 1440 × 900 and the map and Observatory at 390 × 844. The mobile scene had no horizontal overflow. Build and typecheck passed.
+- Stage 03 rooms use themed crops of the original project gate and hall art with CSS foregrounds. The supplied reference frames remain local. Rooms are navigable now. Their individual repository analysis and interactions are later stages.
+- A direct or refreshed room URL opens the room without a repository if there is no active session. Select a repository at the gate to investigate. Session state stays in memory during navigation.
+
+## Stages 04–16
 
 Not started. See START_HERE.md for sequence and the individual stage prompts.
