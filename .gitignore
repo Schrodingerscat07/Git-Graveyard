@@ -1,0 +1,15 @@
+node_modules/
+.next/
+.env*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+*.log
+
+# Local builder-kit visual references with unverified redistribution rights.
+references/**/*.jpg
+references/**/*.webp
+references/**/*.png
+stages/**/*.jpg
+stages/**/*.webp
+stages/**/*.png

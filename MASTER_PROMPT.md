@@ -1,0 +1,2 @@
+# First message to Codex
+Build GitGraveyard incrementally from this kit. Read AGENTS.md and START_HERE.md, then implement only stages/01-landing-github/PROMPT.md with its three images. Use a shared 2.5D scene and real public GitHub data; no full 3D, paid API or OAuth required. Preserve prior work at each stage. Do not begin subsequent stages until I request them. Report actual tests and limitations. Do not fabricate competition tool usage.

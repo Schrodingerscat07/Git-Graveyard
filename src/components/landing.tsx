@@ -1,0 +1,283 @@
+'use client';
+
+import { BookOpen, CircleHelp, DoorOpen, GitBranch, GitFork, KeyRound, Link2, LoaderCircle, Settings, X } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { demo } from '@/lib/demo';
+import { labels, parseRepository, sections, type CommitDetail, type Page, type Section, type Snapshot, type Source } from '@/lib/repository';
+import { useRepository } from './repository-provider';
+
+import { useGateAmbience, usePreferences } from './preferences';
+type Session = { connected: boolean; configured: boolean; installUrl?: string };
+type AuthorizedItem = { id: number; title: string; url?: string; private?: boolean };
+type AccountPage = { items: AuthorizedItem[]; nextPage: number | null };
+type View = 'record' | 'picker' | 'about' | 'settings';
+
+async function read<T>(url: string, options?: RequestInit): Promise<T> {
+  const response = await fetch(url, options);
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error ?? 'The request could not be completed.');
+  return data as T;
+}
+
+export function Landing() {
+  const { selected, setSelected } = useRepository();
+  const [url, setUrl] = useState('');
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [view, setView] = useState<View>('record');
+  const [section, setSection] = useState<Section>('branches');
+  const [commitDetail, setCommitDetail] = useState<CommitDetail | null>(null);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const { preferences, update } = usePreferences();
+  useGateAmbience(!preferences.muted && !panelOpen);
+  const [session, setSession] = useState<Session | null>(null);
+  const [accounts, setAccounts] = useState<AccountPage | null>(null);
+  const [installation, setInstallation] = useState<AuthorizedItem | null>(null);
+  const [dialogError, setDialogError] = useState('');
+  const dialog = useRef<HTMLDialogElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  function open(next: View) {
+    setView(next);
+    setCommitDetail(null);
+    setPanelOpen(true);
+    setDialogError('');
+    if (!dialog.current?.open) dialog.current?.showModal();
+  }
+
+  async function loadAccounts(account: AuthorizedItem | null, page = 1) {
+    setBusy(true);
+    setDialogError('');
+    if (page === 1) setAccounts(null);
+    setInstallation(account);
+    try {
+      const query = new URLSearchParams({ page: String(page) });
+      if (account) query.set('installation', String(account.id));
+      const result = await read<AccountPage>('/api/authorized?' + query);
+      setAccounts(previous => page > 1 && previous ? { ...result, items: [...previous.items, ...result.items] } : result);
+    } catch (error) {
+      setDialogError(error instanceof Error ? error.message : 'Could not load authorized repositories.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const location = new URL(window.location.href);
+    const auth = location.searchParams.get('github');
+    read<Session>('/api/auth/session', { signal: controller.signal }).then(result => {
+      if (auth) {
+        location.searchParams.delete('github');
+        window.history.replaceState(null, '', location);
+      }
+      setSession(result);
+      if (auth === 'connected' && result.connected) {
+        open('picker');
+        void loadAccounts(null);
+      } else if (auth === 'unconfigured') {
+        setMessage('GitHub connection requires a configured GitHub App. Public URLs and the demo are available.');
+      } else if (auth === 'failed') {
+        setMessage('GitHub authorization failed or was cancelled. Please try again.');
+      }
+    }).catch(() => {});
+    return () => controller.abort();
+  }, []);
+
+  async function select(value: string, source: Exclude<Source, 'demo'>) {
+    setMessage('');
+    setDialogError('');
+    if (!parseRepository(value)) {
+      setMessage('Enter a GitHub repository URL, such as https://github.com/owner/repository.');
+      input.current?.focus();
+      return;
+    }
+    setBusy(true);
+    try {
+      const query = new URLSearchParams({ url: value, source });
+      setSelected(await read<Snapshot>('/api/repository?' + query));
+      setSection('branches');
+      open('record');
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : 'Could not read the repository.';
+      if (source === 'connected') setDialogError(detail);
+      else setMessage(detail);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function loadEntries(page: number, collection = section) {
+    if (!selected || selected.source === 'demo') return;
+    const snapshot = selected;
+    setBusy(true);
+    setDialogError('');
+    try {
+      const params = new URLSearchParams({ url: snapshot.repository.html_url, source: snapshot.source, section: collection, page: String(page) });
+      const result = await read<Page>('/api/repository?' + params);
+      setSelected(current => {
+        if (current !== snapshot) return current;
+        const previous = current.records[collection];
+        const entries = page > 1 && 'entries' in previous ? [...previous.entries, ...result.entries] : result.entries;
+        return { ...current, records: { ...current.records, [collection]: { ...result, entries } } };
+      });
+    } catch (error) {
+      setDialogError(error instanceof Error ? error.message : 'Could not load the collection.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function inspectCommit(sha: string) {
+    if (!selected || selected.source === 'demo') return;
+    setBusy(true);
+    setDialogError('');
+    try {
+      const query = new URLSearchParams({ url: selected.repository.html_url, source: selected.source, commit: sha });
+      setCommitDetail(await read<CommitDetail>('/api/repository?' + query));
+      dialog.current?.scrollTo({ top: 0 });
+    } catch (error) {
+      setDialogError(error instanceof Error ? error.message : 'Could not load commit details.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function showSection(name: Section) {
+    setSection(name);
+    setDialogError('');
+    if (selected && 'deferred' in selected.records[name]) void loadEntries(1, name);
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void select(url, 'public');
+  }
+
+  function connect() {
+    if (session?.connected) {
+      open('picker');
+      void loadAccounts(null);
+    } else {
+      window.location.assign('/api/auth/connect');
+    }
+  }
+
+  async function disconnect() {
+    setBusy(true);
+    setDialogError('');
+    try {
+      await read('/api/auth/session', { method: 'DELETE' });
+      setSession(previous => previous && { ...previous, connected: false });
+      setSelected(previous => previous?.source === 'connected' ? null : previous);
+      setAccounts(null);
+      dialog.current?.close();
+    } catch (error) {
+      setDialogError(error instanceof Error ? error.message : 'Could not disconnect GitHub.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const record = selected?.records[section];
+
+  const dataMode = selected ? selected.source === 'demo' ? 'Demo' : 'Live' : 'No repository selected';
+
+  return <main className="landing" data-reduced-motion={preferences.reducedMotion} data-reading={panelOpen}>
+    <div className="backdrop" aria-hidden="true">
+      <div className="mansion" /><div className="veil" /><div className="fog fog-one" /><div className="fog fog-two" />
+      {!preferences.noScares && <div className="apparition" />}<div className="lantern" />
+    </div>
+    <div className="screen-frame" aria-hidden="true"><i/><i/><i/><i/></div>
+    <header className="topbar">
+      <div className="crest" aria-label="Current location and repository">
+        <GitBranch size={16} aria-hidden="true" /><span>Manor Gate</span><span className="hud-mode">{dataMode}</span>
+        {selected && <span className="hud-repository" title={selected.repository.full_name}>{selected.repository.full_name}</span>}
+      </div>
+      <div className="hud-actions">
+        <button className="about" disabled={busy} onClick={() => open('settings')}><Settings size={16} /> Settings</button>
+        <button className="about" disabled={busy} onClick={() => open('about')}><CircleHelp size={16} /> About</button>
+      </div>
+    </header>
+    <section className="threshold" aria-labelledby="title">
+      <div className="ornament" aria-hidden="true"><span /><i /><span /></div>
+      <h1 id="title">Git<span>Graveyard</span></h1>
+      <p className="tagline">Every repository has its ghosts.</p>
+      <div className="gate-panel">
+        <form onSubmit={submit} noValidate>
+          <label htmlFor="repository">Public GitHub repository</label>
+          <div className="form-row">
+            <div className="url-field"><Link2 size={17} /><input ref={input} id="repository" type="url" autoComplete="off" spellCheck={false}
+              placeholder="https://github.com/owner/repository" value={url} onChange={event => setUrl(event.target.value)} required /></div>
+            <button className="primary" disabled={busy} type="submit">{busy && !panelOpen ? <LoaderCircle className="spin" size={17} /> : <KeyRound size={17} />} {busy && !panelOpen ? 'Reading GitHub…' : 'Enter repository'}</button>
+          </div>
+        </form>
+        <div className="divider" aria-hidden="true"><span/>or<span/></div>
+        <div className="alternatives">
+          <button className="secondary" onClick={connect} disabled={busy}><GitFork size={18} /> {session?.connected ? 'Choose GitHub repository' : 'Connect GitHub'}</button>
+          <button className="secondary" disabled={busy} onClick={() => { setMessage(''); setSelected(demo); setSection('branches'); open('record'); }}><BookOpen size={18} /> Explore demo repository</button>
+        </div>
+        {message && <p className="notice" role="alert">{message}</p>}
+      </div>
+      <footer className="threshold-footer">
+        {selected ? <button className="reopen" disabled={busy} onClick={() => open('record')}><DoorOpen size={16} /> View {selected.source === 'demo' ? 'demo repository' : selected.repository.full_name}</button> :
+        <span><KeyRound size={13} /> Read-only GitHub access</span>}
+      </footer>
+    </section>
+    <dialog ref={dialog} className="ledger" aria-labelledby="dialog-title"
+      onClose={() => setPanelOpen(false)} onCancel={event => { if (busy) event.preventDefault(); }}>
+      <button className="close" aria-label="Close" disabled={busy} onClick={() => dialog.current?.close()}><X size={21} /></button>
+      {view === 'about' && <><h2 id="dialog-title">About GitGraveyard</h2><p>Choose a GitHub repository to see its branches, commits, contributors, open pull requests, and files. The demo uses a fictional repository.</p><p>This stage opens at the mansion gates. The estate’s rooms are still closed.</p></>}
+      {view === 'settings' && <>
+        <h2 id="dialog-title">Settings</h2>
+        <div className="settings-list">
+          <label><input type="checkbox" checked={preferences.reducedMotion} onChange={event => update('reducedMotion', event.target.checked)} /> Reduce motion</label>
+          <label><input type="checkbox" checked={preferences.muted} onChange={event => update('muted', event.target.checked)} /> Mute environmental audio</label>
+          <label><input type="checkbox" checked={preferences.noScares} onChange={event => update('noScares', event.target.checked)} /> No jump scares</label>
+        </div>
+        <p>Atmosphere is paused while a panel is open. System reduced-motion settings also apply.</p>
+      </>}
+      {view === 'picker' && <>
+        <h2 id="dialog-title">{installation ? installation.title : 'Authorized repositories'}</h2>
+        {installation && <button className="secondary" disabled={busy} onClick={() => void loadAccounts(null)}>All installations</button>}
+        {accounts?.items.length === 0 && <p>{installation ? 'No repositories available in this installation.' : 'Install the GitHub App on a repository to grant read access.'}</p>}
+        {!installation && accounts?.items.length === 0 && session?.installUrl && <a className="text-link" href={session.installUrl} target="_blank" rel="noreferrer">Install GitHub App</a>}
+        <ul className="entries">{accounts?.items.map(item => <li key={item.id}><button disabled={busy} onClick={() => item.url ? void select(item.url, 'connected') : void loadAccounts(item)}>{item.title}</button>{item.private && <small>Private</small>}</li>)}</ul>
+        <div className="dialog-actions">
+          {accounts?.nextPage && <button className="secondary" disabled={busy} onClick={() => void loadAccounts(installation, accounts.nextPage!)}>Load more</button>}
+          {dialogError && <button className="secondary" disabled={busy} onClick={() => window.location.assign('/api/auth/connect')}>Reconnect GitHub</button>}
+          <button className="secondary" disabled={busy} onClick={() => void disconnect()}>Disconnect GitHub</button>
+        </div>
+      </>}
+      {view === 'record' && commitDetail && <>
+        <h2 id="dialog-title">Commit details</h2>
+        <button className="secondary" onClick={() => setCommitDetail(null)}>Back to commits</button>
+        <p className="commit-message">{commitDetail.message}</p>
+        <p><code>{commitDetail.sha}</code></p>
+        <p>{commitDetail.authoredAt && <time dateTime={commitDetail.authoredAt}>{new Date(commitDetail.authoredAt).toLocaleDateString()} · </time>}{commitDetail.additions} additions · {commitDetail.deletions} deletions</p>
+        <ul className="entries file-entries">{commitDetail.changedFiles.map(file => <li key={file.key}><span>{file.title}</span><small>{file.detail}</small></li>)}</ul>
+        {commitDetail.partial && <p>More changed files are available on GitHub.</p>}
+        {selected && <a href={selected.repository.html_url + '/commit/' + commitDetail.sha} target="_blank" rel="noreferrer">View commit on GitHub</a>}
+      </>}
+      {view === 'record' && selected && !commitDetail && <>
+        <p className="record-source">{selected.source === 'demo' ? 'Fictional demonstration repository' : selected.repository.private ? 'Private GitHub repository' : 'Live GitHub repository'}</p>
+        <h2 id="dialog-title">{selected.repository.full_name}</h2>
+        {selected.repository.description && <p>{selected.repository.description}</p>}
+        <div className="metadata"><span><GitBranch size={15}/> {selected.repository.default_branch}</span>{selected.repository.language && <span>{selected.repository.language}</span>}
+          {selected.repository.html_url && <a href={selected.repository.html_url} target="_blank" rel="noreferrer">View on GitHub</a>}</div>
+        <nav className="sections" aria-label="Repository collections">{sections.map(name => <button key={name} className={section === name ? 'active' : ''} aria-pressed={section === name} disabled={busy} onClick={() => showSection(name)}>{labels[name]}</button>)}</nav>
+        {record && 'entries' in record && <>
+          {record.truncated && <p className="notice">This collection is partial. See GitHub for the full repository.</p>}
+          {record.entries.length === 0 && <p>No {labels[section].toLowerCase()} found.</p>}
+          <ul className={section === 'files' ? 'entries file-entries' : 'entries'}>{record.entries.map(entry => <li key={entry.key}>{section === 'commits' && selected.source !== 'demo' ? <button disabled={busy} onClick={() => void inspectCommit(entry.key)}>{entry.title}</button> : entry.url ? <a href={entry.url} target="_blank" rel="noreferrer">{entry.title}</a> : <span>{entry.title}</span>}{entry.detail && <small>{entry.detail}</small>}</li>)}</ul>
+          {record.nextPage && <button className="secondary" disabled={busy} onClick={() => void loadEntries(record.nextPage!)}>Load more</button>}
+        </>}
+        {record && 'deferred' in record && !busy && <button className="secondary" onClick={() => void loadEntries(1)}>Load files</button>}
+        {record && 'error' in record && <><p className="notice" role="alert">{record.error}</p><button className="secondary" disabled={busy} onClick={() => void loadEntries(1)}>Retry collection</button></>}
+        <div className="dialog-actions"><button className="secondary" disabled={busy} onClick={() => { dialog.current?.close(); input.current?.focus(); }}>Switch repository</button></div>
+      </>}
+      {busy && <p className="loading" role="status"><LoaderCircle className="spin" size={17} /> Reading GitHub…</p>}
+      {dialogError && <p className="notice" role="alert">{dialogError}</p>}
+    </dialog>
+  </main>;
+}

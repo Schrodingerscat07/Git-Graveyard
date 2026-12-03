@@ -1,0 +1,2 @@
+# Optional genuine Kiro task
+Check normal Kiro Free allowance at https://kiro.dev/pricing/ (separate from expired hackathon promotion). If available, open the project in Kiro and ask it to review merge isolation and implement a regression test for clean/conflicting merges or verified resurrection. Run the test and record actual results. Do not claim this guarantees eligibility. If no access, disclose Codex-only development and contact organizers about eligibility.
