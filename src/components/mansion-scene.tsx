@@ -5,18 +5,24 @@ import { DoorOpen } from 'lucide-react';
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { roomPath, rooms, type Room, type RoomId } from '@/lib/rooms';
 import { reducedMotionQuery } from './entrance';
+import type { RepositoryHealth } from '@/lib/health';
 
 const [hall, ...destinations] = rooms;
 
-export function MansionBackdrop({ room, entrance, scareEnabled, still }: {
+export function MansionBackdrop({ room, entrance, scareEnabled, still, health }: {
   room?: Room; entrance: boolean; scareEnabled: boolean; still: boolean;
+  health: RepositoryHealth | null;
 }) {
   const backdrop = useRef<HTMLDivElement>(null);
   const scene = entrance ? hall : room;
+  const tension = room?.id === 'hall' && health?.index != null &&
+    (health.complete === 2 || health.index > 0) ? Math.sqrt(health.index / 100) : null;
   const style = scene ? {
     '--scene-image': 'url(' + scene.image + ')',
     '--scene-position': scene.position,
-    '--scene-zoom': scene.zoom
+    '--scene-zoom': scene.zoom,
+    '--hall-fog': tension === null ? undefined : .16 + tension * .43,
+    '--hall-candle': tension === null ? undefined : .29 - tension * .22
   } as CSSProperties : undefined;
 
   useEffect(() => {

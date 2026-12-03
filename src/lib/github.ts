@@ -51,7 +51,7 @@ export async function github<T>(path: string, token?: string, query?: Record<str
 
 type Branch = { name: string; protected: boolean };
 type Commit = { sha: string; html_url: string; commit: { message: string; author: { name: string; date?: string } | null } };
-type Contributor = { login: string; contributions: number; html_url: string };
+type Contributor = { login: string; contributions: number; html_url: string; avatar_url?: string };
 type Pull = { number: number; title: string; html_url: string };
 type Tree = { tree: { path: string; type: string }[]; truncated: boolean };
 const pageSize = 15;
@@ -71,7 +71,8 @@ export async function repositoryPage(base: string, branch: string, section: Sect
       case 'commits':
         return await list<Commit>('/commits', item => ({ key: item.sha, title: item.commit.message.split('\n')[0], detail: item.commit.author?.name, url: item.html_url }), { sha: branch });
       case 'contributors':
-        return await list<Contributor>('/contributors', item => ({ key: item.login, title: item.login, detail: item.contributions + ' contributions', url: item.html_url }));
+        return await list<Contributor>('/contributors', item => ({ key: item.login, title: item.login, detail: item.contributions + ' contributions', url: item.html_url,
+          avatarUrl: item.avatar_url?.startsWith('https://avatars.githubusercontent.com/') ? item.avatar_url : undefined }));
       case 'pulls':
         return await list<Pull>('/pulls', item => ({ key: String(item.number), title: item.title, detail: '#' + item.number, url: item.html_url }), { state: 'open' });
       case 'files': {
@@ -84,7 +85,7 @@ export async function repositoryPage(base: string, branch: string, section: Sect
       }
     }
   } catch (error) {
-    if (error instanceof GitHubError && error.status === 409) return { entries: [], nextPage: null };
+    if (error instanceof GitHubError && error.status === 409 && section !== 'branches' && section !== 'pulls') return { entries: [], nextPage: null };
     throw error;
   }
 }
@@ -123,7 +124,7 @@ export async function readRepository(value: string, token: string | undefined, p
     }
   }));
   return {
-    repository, source: connected ? 'connected' : 'public',
+    repository, source: connected ? 'connected' : 'public', syncedAt: new Date().toISOString(),
     records: Object.fromEntries(records) as Snapshot['records']
   } satisfies Snapshot;
 }

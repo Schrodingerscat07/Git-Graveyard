@@ -9,13 +9,13 @@ export type Repository = {
   id: number; full_name: string; description: string | null; default_branch: string;
   html_url: string; private: boolean; stargazers_count: number; language: string | null;
 };
-export type RepoEntity = { key: string; title: string; detail?: string; url?: string };
+export type RepoEntity = { key: string; title: string; detail?: string; url?: string; avatarUrl?: string };
 export type Entry = RepoEntity;
 export type Page = { entries: RepoEntity[]; nextPage: number | null; truncated?: boolean };
 export const maxRepositoryPages = 20;
 export type CommitDetail = { sha: string; message: string; authoredAt?: string; additions: number; deletions: number; changedFiles: RepoEntity[]; partial: boolean };
 export type RepoSession = {
-  source: Source; repository: Repository;
+  source: Source; repository: Repository; syncedAt?: string;
   records: Record<Section, Page | { error: string } | { deferred: true }>;
 };
 

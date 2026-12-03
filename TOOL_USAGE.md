@@ -24,3 +24,8 @@ Create an original photorealistic 16:9 environment plate for GitGraveyard’s Vi
 
 - Codex reviewed the three Stage 03 references, then reused the existing original gate and hall images for the scene shell and themed room crops. CSS supplies the room foregrounds and depth. No new generated images or Kiro runtime were used.
 - Browser checks covered keyboard door and return navigation, map quick travel, browser Back, direct links, unknown room handling, live and demo session continuity, and desktop/mobile screenshots. Build and TypeScript checks passed.
+
+## Stage 04 · Main Hall health
+
+- Codex reviewed the three Stage 04 reference images and reused the original project hall scene and panel treatments. No new generated images or Kiro runtime were used.
+- Browser verification covered two live repositories with different health indices, evidence coverage, the snapshot clock, contributor portraits, the demo, map navigation, and desktop/mobile screenshots. Four focused health tests, the build, and typecheck passed.

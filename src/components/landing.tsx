@@ -5,8 +5,10 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { preload } from 'react-dom';
 import { demo } from '@/lib/demo';
-import { labels, parseRepository, sections, type CommitDetail, type Page, type Section, type Snapshot, type Source } from '@/lib/repository';
+import { labels, parseRepository, sections, type CommitDetail, type Page, type RepoEntity, type Section, type Snapshot, type Source } from '@/lib/repository';
 import { useRepository } from './repository-provider';
+import { measureHealth } from '@/lib/health';
+import { ContributorPortrait, HallObjects, HealthEvidence, syncLabel } from './hall-health';
 import { hallBackdrop, hallPath, findRoom } from '@/lib/rooms';
 import { Entrance, reducedMotionQuery } from './entrance';
 import { MansionBackdrop, MansionDoors, MansionMap } from './mansion-scene';
@@ -14,7 +16,7 @@ import { useGateAmbience, usePreferences } from './preferences';
 type Session = { connected: boolean; configured: boolean; installUrl?: string };
 type AuthorizedItem = { id: number; title: string; url?: string; private?: boolean };
 type AccountPage = { items: AuthorizedItem[]; nextPage: number | null };
-type View = 'record' | 'picker' | 'about' | 'settings' | 'map';
+type View = 'record' | 'picker' | 'about' | 'settings' | 'map' | 'health' | 'clock' | 'portrait';
 
 async function read<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, options);
@@ -31,6 +33,7 @@ export function Landing() {
   const [view, setView] = useState<View>('record');
   const [section, setSection] = useState<Section>('branches');
   const [commitDetail, setCommitDetail] = useState<CommitDetail | null>(null);
+  const [portrait, setPortrait] = useState<RepoEntity | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
@@ -220,13 +223,24 @@ export function Landing() {
     }
   }
 
+  function openPortrait(contributor?: RepoEntity) {
+    if (contributor) {
+      setPortrait(contributor);
+      open('portrait');
+    } else {
+      setSection('contributors');
+      open('record');
+    }
+  }
+
   const record = selected?.records[section];
+  const health = selected ? measureHealth(selected) : null;
 
   const dataMode = selected ? selected.source === 'demo' ? 'Demo' : 'Live' : 'No repository selected';
 
   return <main className="landing" data-location={location} data-reduced-motion={preferences.reducedMotion} data-reading={panelOpen}>
     <MansionBackdrop room={room} entrance={location === 'intro'} scareEnabled={!preferences.noScares}
-      still={preferences.reducedMotion || panelOpen} />
+      still={preferences.reducedMotion || panelOpen} health={health} />
     <div className="screen-frame" aria-hidden="true"><i/><i/><i/><i/></div>
     {location !== 'intro' && <header className="topbar">
       <div className="crest" aria-label="Current location and repository">
@@ -244,6 +258,8 @@ export function Landing() {
       <div className="ornament" aria-hidden="true"><span /><i /><span /></div>
       <h1 id="hall-title" ref={hallHeading} tabIndex={-1}>{room.name}</h1>
       {room.description && <p className="room-description">{room.description}</p>}
+      {room.id === 'hall' && selected && health && <HallObjects session={selected} health={health} busy={busy}
+        openHealth={() => open('health')} openClock={() => open('clock')} openPortrait={openPortrait} />}
       <MansionDoors room={room} />
       <div className="hall-actions">
         {selected && <button className="primary" disabled={busy} onClick={() => open('record')}><BookOpen size={18} /> Investigate repository</button>}
@@ -279,6 +295,17 @@ export function Landing() {
       onClose={() => setPanelOpen(false)} onCancel={event => { if (busy) event.preventDefault(); }}>
       <button className="close" aria-label="Close" disabled={busy} onClick={() => dialog.current?.close()}><X size={21} /></button>
       {view === 'about' && <><h2 id="dialog-title">About GitGraveyard</h2><p>Choose a GitHub repository to see its branches, commits, contributors, open pull requests, and files. The demo uses a fictional repository.</p><p>The entrance opens into the hall, where you can investigate the selected repository.</p></>}
+      {view === 'health' && selected && health && <HealthEvidence session={selected} health={health} />}
+      {view === 'clock' && selected && <>
+        <h2 id="dialog-title">Repository clock</h2>
+        <p className="record-source">{selected.source === 'demo' ? 'Fictional demo' : 'Live GitHub snapshot'} · {selected.repository.full_name}</p>
+        <dl className="health-evidence">
+          <div><dt>Last sync</dt><dd>{selected.syncedAt ? <time dateTime={selected.syncedAt}>{syncLabel(selected)}</time> : syncLabel(selected)}</dd></div>
+          <div><dt>Default branch</dt><dd>{selected.repository.default_branch || 'Unknown'}</dd></div>
+        </dl>
+        <p>{selected.source === 'demo' ? 'The demo uses a fixed fictional snapshot.' : 'The time records when this application received the repository snapshot. GitHub responses may be cached.'}</p>
+      </>}
+      {view === 'portrait' && portrait && <ContributorPortrait contributor={portrait} />}
       {view === 'map' && room && <MansionMap current={room.id} onTravel={() => dialog.current?.close()} />}
       {view === 'settings' && <>
         <h2 id="dialog-title">Settings</h2>

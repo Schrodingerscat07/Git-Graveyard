@@ -36,6 +36,16 @@
 - Stage 03 rooms use themed crops of the original project gate and hall art with CSS foregrounds. The supplied reference frames remain local. Rooms are navigable now. Their individual repository analysis and interactions are later stages.
 - A direct or refreshed room URL opens the room without a repository if there is no active session. Select a repository at the gate to investigate. Session state stays in memory during navigation.
 
-## Stages 04–16
+## Stage 04 · Main Hall health
+
+**Complete**
+
+- Added the clickable heart, repository clock, and contributor portraits to the existing Entrance Hall. The heart opens the provisional workload index and coverage, the clock shows the repository snapshot time and default branch, and portraits open individual contributor details or the existing contributor list.
+- The index uses one point per distinct observed non-default branch and two per distinct observed open pull request, capped at 100. Partial coverage produces a lower bound when observations support one. Unavailable values and metrics reserved for later stages are marked Unknown. The Demo uses its fictional snapshot. The shared scene varies fog density and candle glow with the observed index.
+- Verified live snapshots in the browser. During testing, octocat/Hello-World showed at least 32/100 and nodejs/node showed at least 44/100. Both displayed the incomplete GitHub count coverage. Verified the live clock and contributor profile, demo portrait and clock, and map travel. Inspected 1440 × 900 desktop and 390 × 844 mobile with no horizontal overflow in the mobile hall.
+- Four focused health tests passed, covering distinct counts, weighting, unavailable and empty data, partial counts, and the cap. Production build and typecheck passed.
+- Counts are limited to loaded GitHub pages. Branch inactivity, PR staleness, dependency alerts and merge conflicts require their respective later stages. The health view adds no GitHub API calls.
+
+## Stages 05–16
 
 Not started. See START_HERE.md for sequence and the individual stage prompts.
