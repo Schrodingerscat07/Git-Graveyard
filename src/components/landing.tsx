@@ -10,6 +10,7 @@ import { useRepository } from './repository-provider';
 import { measureHealth } from '@/lib/health';
 import { hallEchoes, type GhostEntity } from '@/lib/ghosts';
 import { GhostEvidence, HallSpecters } from './spectral-creature';
+import { BranchEvidence, BranchGraveyard, type BranchSelection } from './branch-graveyard';
 import { ContributorPortrait, HallObjects, HealthEvidence, syncLabel } from './hall-health';
 import { hallBackdrop, hallPath, findRoom } from '@/lib/rooms';
 import { Entrance, reducedMotionQuery } from './entrance';
@@ -18,7 +19,7 @@ import { useGateAmbience, usePreferences } from './preferences';
 type Session = { connected: boolean; configured: boolean; installUrl?: string };
 type AuthorizedItem = { id: number; title: string; url?: string; private?: boolean };
 type AccountPage = { items: AuthorizedItem[]; nextPage: number | null };
-type View = 'record' | 'picker' | 'about' | 'settings' | 'map' | 'health' | 'clock' | 'portrait' | 'ghost';
+type View = 'record' | 'picker' | 'about' | 'settings' | 'map' | 'health' | 'clock' | 'portrait' | 'ghost' | 'branch';
 
 async function read<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, options);
@@ -28,7 +29,8 @@ async function read<T>(url: string, options?: RequestInit): Promise<T> {
 }
 
 export function Landing() {
-  const { selected, setSelected } = useRepository();
+  const { selected, setSelected, ritualSource, setRitualSource } = useRepository();
+  const [branchSelection, setBranchSelection] = useState<BranchSelection | null>(null);
   const [url, setUrl] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -71,6 +73,7 @@ export function Landing() {
     setPanelOpen(false);
     setMessage('');
     setCommitDetail(null);
+    if (selected?.repository.id !== repository.repository.id || selected.source !== repository.source) setRitualSource(undefined);
     setSelected(repository);
     setSection('branches');
     if (preferences.reducedMotion || matchMedia(reducedMotionQuery).matches) arrive();
@@ -219,6 +222,7 @@ export function Landing() {
       await read('/api/auth/session', { method: 'DELETE' });
       setSession(previous => previous && { ...previous, connected: false });
       setSelected(previous => previous?.source === 'connected' ? null : previous);
+      if (selected?.source === 'connected') setRitualSource(undefined);
       setAccounts(null);
       dialog.current?.close();
     } catch (error) {
@@ -272,6 +276,11 @@ export function Landing() {
       {room.description && <p className="room-description">{room.description}</p>}
       {room.id === 'hall' && selected && health && <HallObjects session={selected} health={health} busy={busy}
         openHealth={() => open('health')} openClock={() => open('clock')} openPortrait={openPortrait} />}
+      {room.id === 'graveyard' && selected && <BranchGraveyard key={selected.source + ':' + selected.repository.id}
+        session={selected} ritual={ritualSource} activeBranch={branchSelection?.branch.name} onSelect={selection => {
+          setBranchSelection(selection);
+          open('branch');
+        }} />}
       <MansionDoors room={room} />
       <div className="hall-actions">
         {selected && <button className="primary" disabled={busy} onClick={() => open('record')}><BookOpen size={18} /> Investigate repository</button>}
@@ -304,7 +313,7 @@ export function Landing() {
       </footer>
     </section>}
     <dialog ref={dialog} className="ledger" aria-labelledby="dialog-title"
-      onClose={() => { setPanelOpen(false); setGhost(null); }} onCancel={event => { if (busy) event.preventDefault(); }}>
+      onClose={() => { setPanelOpen(false); setGhost(null); setBranchSelection(null); }} onCancel={event => { if (busy) event.preventDefault(); }}>
       <button className="close" aria-label="Close" disabled={busy} onClick={() => dialog.current?.close()}><X size={21} /></button>
       {view === 'about' && <><h2 id="dialog-title">About GitGraveyard</h2><p>Choose a GitHub repository to see its branches, commits, contributors, open pull requests, and files. The demo uses a fictional repository.</p><p>The entrance opens into the hall, where you can investigate the selected repository.</p></>}
       {view === 'health' && selected && health && <HealthEvidence session={selected} health={health} />}
@@ -321,6 +330,8 @@ export function Landing() {
       {view === 'ghost' && ghost && selected && <GhostEvidence entity={ghost} busy={busy}
         context={(selected.source === 'demo' ? 'Fictional demo' : 'Live GitHub snapshot') + ' · ' + selected.repository.full_name}
         onCommit={selected.source !== 'demo' && ghost.section === 'commits' ? () => void inspectCommit(ghost.entry.key) : undefined} />}
+      {view === 'branch' && branchSelection && selected && <BranchEvidence key={branchSelection.branch.name}
+        session={selected} selection={branchSelection} ritual={ritualSource} onRitual={setRitualSource} />}
       {view === 'map' && room && <MansionMap current={room.id} onTravel={() => dialog.current?.close()} />}
       {view === 'settings' && <>
         <h2 id="dialog-title">Settings</h2>

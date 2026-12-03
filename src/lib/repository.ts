@@ -9,7 +9,7 @@ export type Repository = {
   id: number; full_name: string; description: string | null; default_branch: string;
   html_url: string; private: boolean; stargazers_count: number; language: string | null;
 };
-export type RepoEntity = { key: string; title: string; detail?: string; url?: string; avatarUrl?: string };
+export type RepoEntity = { key: string; title: string; detail?: string; url?: string; avatarUrl?: string; headSha?: string };
 export type Entry = RepoEntity;
 export type Page = { entries: RepoEntity[]; nextPage: number | null; truncated?: boolean };
 export const maxRepositoryPages = 20;

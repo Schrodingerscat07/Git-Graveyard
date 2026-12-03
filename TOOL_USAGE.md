@@ -34,3 +34,8 @@ Create an original photorealistic 16:9 environment plate for GitGraveyard’s Vi
 
 - Codex reviewed the three Stage 05 references and created the original inline SVG silhouette, CSS motion and evidence integration. No image generation or Kiro runtime was used.
 - Browser verification covered ambient and actionable animations, both demo echoes, live commit identity, settings, keyboard activation, desktop and mobile. Six focused tests, build and typecheck passed.
+
+## Stage 06 · Branch Graveyard
+
+- Codex reviewed the three Stage 06 references and reused the mansion scene, SVG ghosts and investigation panel. No image generation or Kiro runtime was used.
+- Live comparison matched GitHub's REST API. Desktop and mobile checks covered inspection, demo, threshold and source selection. Anonymous quota limited the large live repository to one page, and a focused fixture verified successful page merging. Ten tests, build and typecheck passed.

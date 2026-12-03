@@ -440,3 +440,33 @@ form label { display: block; margin-bottom: .55rem; color: #e1d0b3; font-weight:
   .specter-action, .specter-action .spectral-form { transition: none; }
   .specter-action:is(:hover, :focus-visible) .spectral-form { transform: none; }
 }
+
+/* Stage 06 · Branch Graveyard */
+.landing:has(.graveyard-ledger) { padding-top: clamp(9rem, 18svh, 12rem); }
+.landing:has(.graveyard-ledger) .hall-threshold { width: min(100%, 48rem); margin-bottom: 1rem; }
+.landing:has(.graveyard-ledger) .hall-threshold h1 { font-size: clamp(1.95rem, 6.3vw, 4.9rem); }
+.landing:has(.graveyard-ledger) .hall-specters { height: min(42svh, 23rem); }
+.graveyard-ledger { max-width: 36rem; margin: 1rem auto; }
+.survey-toolbar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .65rem; }
+.survey-toolbar p, .survey-coverage { font-size: .88rem; color: var(--muted); margin: .3rem 0 .55rem; overflow-wrap: anywhere; }
+.survey-toolbar label { display: grid; gap: .32rem; font-size: .86rem; }
+.survey-toolbar select {
+  min-height: 44px;
+  padding: .45rem .55rem;
+  border: 1px solid var(--edge);
+  color: var(--parchment);
+  background: #1e160f;
+  font: inherit;
+}
+.branch-groups { max-height: 14rem; overflow: auto; margin: .65rem 0; padding: .12rem .3rem; }
+.branch-groups details { border-top: 1px solid var(--edge); }
+.branch-groups summary { cursor: pointer; padding: .52rem .3rem; color: var(--parchment); }
+.branch-groups summary small { margin-left: .4rem; color: var(--brass); }
+.branch-groups p { margin: .55rem .4rem; color: var(--muted); }
+.graveyard-source { color: var(--brass); overflow-wrap: anywhere; }
+.branch-title { font-size: 1.15rem; }
+@media (max-width: 560px) {
+  .landing:has(.graveyard-ledger) { padding-top: 15.5rem; }
+  .landing:has(.graveyard-ledger) .hall-specters { height: 14rem; }
+  .graveyard-ledger { padding: .9rem; }
+}

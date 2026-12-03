@@ -55,6 +55,16 @@
 - Verified four running animations with ambient spirits enabled, paused animation during investigation, reduced motion without losing access to evidence, and suppression of ambient spirits with No jump scares. Verified keyboard and pointer activation of two different demo echoes and matched a live octocat/Hello-World echo SHA to its GitHub commit detail. Inspected desktop at 1440 × 900 and mobile at 390 × 844, with no mobile horizontal overflow.
 - Six focused tests, TypeScript and the production build passed. Visuals are stylized 2.5D silhouettes. Branch classification and room-specific hauntings remain later-stage work.
 
-## Stages 06–16
+## Stage 06 · Branch Graveyard
+
+**Complete**
+
+- Added the branch survey to the existing Graveyard scene, with a 60-day default threshold, separate default and unknown groups, paginated coverage, and up to two reusable ghosts for possibly stale branches. Latest tip commit dates drive classification.
+- The evidence panel displays branch identity, tip date and SHA where available, and on-demand ahead/behind counts and the first ten comparison commits. GitHub comparisons resolve both named branches to immutable commit SHAs. The selected ritual source is stored in the repository session. Stage 06 does not run a merge simulation.
+- Verified live octocat/Hello-World branch identities and independently matched octocat-patch-1 against master with GitHub's REST API (one commit ahead, zero behind, same commit SHA). Verified invalid/default comparison rejection, keyboard inspection, source selection and clearing on repository switch, fictional demo comparison, and the threshold empty state. Inspected 1440 × 900 desktop and 390 × 844 mobile with no horizontal overflow.
+- Live nodejs/node returned the first 15 branches. Anonymous rate limiting blocked the second page. The UI retained the first page, surfaced unknown dates and offered a retry. Successful page merging and deduplication were verified using a controlled fixture. Further timestamp batches stop when GitHub reports a rate limit.
+- Ten focused tests, TypeScript and the production build passed. Large repositories are bounded by the existing branch page cap and the API quota.
+
+## Stages 07–16
 
 Not started. See START_HERE.md for sequence and the individual stage prompts.

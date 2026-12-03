@@ -49,7 +49,7 @@ export async function github<T>(path: string, token?: string, query?: Record<str
   };
 }
 
-type Branch = { name: string; protected: boolean };
+type Branch = { name: string; protected: boolean; commit: { sha: string } };
 type Commit = { sha: string; html_url: string; commit: { message: string; author: { name: string; date?: string } | null } };
 type Contributor = { login: string; contributions: number; html_url: string; avatar_url?: string };
 type Pull = { number: number; title: string; html_url: string };
@@ -67,7 +67,7 @@ export async function repositoryPage(base: string, branch: string, section: Sect
   try {
     switch (section) {
       case 'branches':
-        return await list<Branch>('/branches', item => ({ key: item.name, title: item.name, detail: item.protected ? 'Protected' : undefined }));
+        return await list<Branch>('/branches', item => ({ key: item.name, title: item.name, detail: item.protected ? 'Protected' : undefined, headSha: item.commit.sha }));
       case 'commits':
         return await list<Commit>('/commits', item => ({ key: item.sha, title: item.commit.message.split('\n')[0], detail: item.commit.author?.name, url: item.html_url }), { sha: branch });
       case 'contributors':
@@ -90,12 +90,17 @@ export async function repositoryPage(base: string, branch: string, section: Sect
   }
 }
 
-export async function readRepository(value: string, token: string | undefined, page: number, section?: Section, connected = false, commit?: string) {
+export async function githubRepository(value: string, token: string | undefined, connected: boolean) {
   const ref = parseRepository(value);
   if (!ref) throw new GitHubError('Enter a GitHub repository URL such as https://github.com/owner/repository.', 400);
   const base = '/repos/' + encode(ref.owner) + '/' + encode(ref.name);
   const { data } = await github<Repository>(base, token);
   if (!connected && data.private) throw new GitHubError('Repository unavailable for public access.', 404);
+  return { base, data };
+}
+
+export async function readRepository(value: string, token: string | undefined, page: number, section?: Section, connected = false, commit?: string) {
+  const { base, data } = await githubRepository(value, token, connected);
   const repository: Repository = {
     id: data.id, full_name: data.full_name, description: data.description,
     default_branch: data.default_branch, html_url: data.html_url, private: data.private,
