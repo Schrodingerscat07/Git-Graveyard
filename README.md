@@ -2,7 +2,7 @@
 
 Every repository has its ghosts.
 
-GitGraveyard opens at the gates of a Victorian mansion. Enter a public GitHub repository, connect a GitHub App installation, or browse the labeled fictional demo. The repository ledger exposes live metadata and five collections for later mansion features.
+GitGraveyard opens at the gates of a Victorian mansion. Enter a public GitHub repository, connect a GitHub App installation, or browse the labeled fictional demo. Selecting a repository starts a skippable cinematic entrance. In the Entrance Hall, choose Investigate repository to reopen the repository ledger. The repository ledger exposes live metadata and five collections for later mansion features.
 
 ## Local development
 
@@ -30,9 +30,9 @@ GitHub issues an expiring user token after OAuth with state and PKCE. The server
 - `src/components` contains the layered 2.5D landing interface, preferences, environmental audio and repository provider.
 - `src/lib` contains GitHub requests, repository models, session cryptography and the demo fixture.
 - `.kiro` contains the phase specification and project steering.
-- `public/mansion-gate.webp` is the original gate scene. The builder-kit reference images are in `references/` and `stages/`. See [UI_UX.md](UI_UX.md) for design standards.
+- `public/mansion-gate.webp` is the original gate scene. The original `public/mansion-hall.webp` supplies the hall backdrop. The supplied reference images are kept in the local builder kit under `references/` and `stages/`. See [UI_UX.md](UI_UX.md) for design standards.
 
-GitHub paginates branches, commits, contributors, pull requests and authorized repository lists. The Files collection and commit details load when opened. Repository collections are capped at 20 pages. File pagination slices the default branch tree returned by GitHub. Large trees may be marked partial by GitHub and the ledger reports that condition. The selected repository is held in the root React provider and resets on full refresh. This phase includes the exterior and repository ledger.
+GitHub paginates branches, commits, contributors, pull requests and authorized repository lists. The Files collection and commit details load when opened. Repository collections are capped at 20 pages. File pagination slices the default branch tree returned by GitHub. Large trees may be marked partial by GitHub and the ledger reports that condition. The selected repository is held in the root React provider and resets on full refresh. The current build includes the exterior, cinematic entrance, and repository ledger.
 
 ```sh
 npm run typecheck

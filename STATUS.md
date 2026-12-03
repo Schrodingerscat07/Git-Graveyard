@@ -16,6 +16,16 @@
 - Anonymous requests use GitHub's quota. The optional server token and GitHub App authorization were not tested with real credentials. File trees and changed-file lists can be partial. The repository selection resets on reload, while preferences persist locally.
 - No Kiro execution was performed. The existing Kiro-compatible specs remain in the project.
 
-## Stages 02–16
+## Stage 02 · Cinematic entrance
+
+**Complete**
+
+- Public repositories, authorized repository selections, and the demo enter a 10-second CSS sequence. The gate camera approaches through mist, then the doors reveal the preloaded Entrance Hall. The silhouette follows the scare setting, and audio remains muted by default.
+- Keyboard and on-screen skip, timed completion, and reduced-motion bypass all lead to the same hall with the active repository session. The hall reuses the repository ledger and settings and provides a working return to the gate.
+- Verified with the live octocat/Hello-World repository. Keyboard skip preserved the repository and its master default branch. Timed completion on mobile preserved the same repository. Reduced-motion bypass, demo investigation and switching back to the gate also passed.
+- Inspected the entrance and hall at 1440 × 900 and the hall at 390 × 844. The mobile viewport had no horizontal overflow. Production build and TypeScript checks passed.
+- The original hall backdrop is a 1672 × 941 WebP at about 229 KB. Builder-kit reference images remain local. Credentialed GitHub authorization was not exercised in this stage.
+
+## Stages 03–16
 
 Not started. See START_HERE.md for sequence and the individual stage prompts.

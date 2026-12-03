@@ -146,3 +146,47 @@ form label { display: block; margin-bottom: .55rem; color: #e1d0b3; font-weight:
   .ledger { padding: 1.2rem; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; } }
+
+/* Stage 02 · Manor entrance */
+.hall-backdrop, .entrance-doors { position: absolute; inset: 0; }
+.hall-backdrop { background: #241a12 url('/mansion-hall.webp') center / cover no-repeat; }
+.landing[data-location="intro"] { align-content: center; padding: 2rem; }
+.landing[data-location="intro"] .mansion { animation: entrance-approach 10s cubic-bezier(.28, .12, .44, 1) both; }
+.landing[data-location="intro"] .hall-backdrop { animation: entrance-reveal 10s linear both; }
+.landing[data-location="intro"] .apparition { animation: entrance-apparition 10s linear both; }
+.entrance-doors { display: flex; z-index: 2; overflow: hidden; }
+.entrance-doors i {
+  width: 50%;
+  background: linear-gradient(90deg, #130c07, #0a0806);
+  border-right: 1px solid #5d4328;
+  animation: entrance-door 10s ease-in-out both;
+  --closed-from: -100%;
+}
+.entrance-doors i:last-child { transform-origin: right; --closed-from: 100%; border: 0; border-left: 1px solid #5d4328; }
+.entrance { width: min(100%, 60rem); text-align: center; }
+.entrance-title { animation: entrance-title 10s ease-in-out both; }
+.entrance-skip { position: absolute; right: max(2.1rem, env(safe-area-inset-right)); bottom: max(2.1rem, env(safe-area-inset-bottom)); }
+.hall-threshold { margin-bottom: clamp(.5rem, 5vh, 3rem); }
+.hall-threshold h1 { font-size: clamp(2rem, 7vw, 5.25rem); text-wrap: balance; }
+.hall-threshold h1:focus { outline: none; }
+.hall-repository { color: var(--parchment); margin: .55rem 0 1.15rem; overflow-wrap: anywhere; text-shadow: 0 2px 8px #000; }
+.hall-repository span { color: var(--brass); }
+.hall-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
+@keyframes entrance-approach { from { transform: scale(1); } to { transform: scale(1.27) translateY(-2.5%); } }
+@keyframes entrance-reveal { 0%, 74% { opacity: 0; } 75%, 100% { opacity: 1; } }
+@keyframes entrance-door {
+  0%, 52% { transform: translateX(var(--closed-from)); }
+  71%, 77% { transform: translateX(0); }
+  98%, 100% { transform: translateX(var(--closed-from)); }
+}
+@keyframes entrance-title { 0%, 5%, 57%, 100% { opacity: 0; } 19%, 42% { opacity: 1; } }
+@keyframes entrance-apparition {
+  0%, 26% { opacity: 0; transform: translateX(-1.25rem); }
+  36%, 42% { opacity: .26; }
+  51%, 100% { opacity: 0; transform: translateX(2.75rem); }
+}
+@media (max-width: 560px) {
+  .landing[data-location="intro"] { padding-inline: 1rem; }
+  .entrance-skip { right: 1.15rem; bottom: 1.15rem; }
+  .hall-actions { flex-direction: column; }
+}
