@@ -46,6 +46,15 @@
 - Four focused health tests passed, covering distinct counts, weighting, unavailable and empty data, partial counts, and the cap. Production build and typecheck passed.
 - Counts are limited to loaded GitHub pages. Branch inactivity, PR staleness, dependency alerts and merge conflicts require their respective later stages. The health view adds no GitHub API calls.
 
-## Stages 05–16
+## Stage 05 · Reusable ghost system
+
+**Complete**
+
+- Added original SVG and CSS spectral silhouettes with subdued mist, drifting and fading ambient spirits, and inspectable variants that approach on hover or keyboard focus. The gate and cinematic entrance reuse the silhouette. The hall shows up to four spirits, including two inspectable echoes bound to distinct loaded commits.
+- Stable IDs bind each echo to its source, repository and commit. Selection opens the shared evidence panel, with the original GitHub link and on-demand commit details for live data. The demo retains its fictional label. No branch inactivity is inferred in this stage.
+- Verified four running animations with ambient spirits enabled, paused animation during investigation, reduced motion without losing access to evidence, and suppression of ambient spirits with No jump scares. Verified keyboard and pointer activation of two different demo echoes and matched a live octocat/Hello-World echo SHA to its GitHub commit detail. Inspected desktop at 1440 × 900 and mobile at 390 × 844, with no mobile horizontal overflow.
+- Six focused tests, TypeScript and the production build passed. Visuals are stylized 2.5D silhouettes. Branch classification and room-specific hauntings remain later-stage work.
+
+## Stages 06–16
 
 Not started. See START_HERE.md for sequence and the individual stage prompts.

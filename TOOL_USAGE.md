@@ -29,3 +29,8 @@ Create an original photorealistic 16:9 environment plate for GitGraveyard’s Vi
 
 - Codex reviewed the three Stage 04 reference images and reused the original project hall scene and panel treatments. No new generated images or Kiro runtime were used.
 - Browser verification covered two live repositories with different health indices, evidence coverage, the snapshot clock, contributor portraits, the demo, map navigation, and desktop/mobile screenshots. Four focused health tests, the build, and typecheck passed.
+
+## Stage 05 · Reusable ghost system
+
+- Codex reviewed the three Stage 05 references and created the original inline SVG silhouette, CSS motion and evidence integration. No image generation or Kiro runtime was used.
+- Browser verification covered ambient and actionable animations, both demo echoes, live commit identity, settings, keyboard activation, desktop and mobile. Six focused tests, build and typecheck passed.

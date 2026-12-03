@@ -6,6 +6,7 @@ import { useEffect, useRef, type CSSProperties } from 'react';
 import { roomPath, rooms, type Room, type RoomId } from '@/lib/rooms';
 import { reducedMotionQuery } from './entrance';
 import type { RepositoryHealth } from '@/lib/health';
+import { SpectralCreature } from './spectral-creature';
 
 const [hall, ...destinations] = rooms;
 
@@ -60,7 +61,7 @@ export function MansionBackdrop({ room, entrance, scareEnabled, still, health }:
     {room && <div className="room-scenery" data-scenery={room.id} />}
     <div className="veil" />
     <div className="fog fog-one" /><div className="fog fog-two" />
-    {scareEnabled && !room && <div className="apparition" />}
+    {scareEnabled && !room && <div className="apparition"><SpectralCreature id="gate:ambient:approach" variant="ambient" slot={0} /></div>}
     <div className="lantern" />
     {entrance && <div className="entrance-doors"><i /><i /></div>}
   </div>;

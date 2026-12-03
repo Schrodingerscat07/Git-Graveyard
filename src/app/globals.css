@@ -50,10 +50,7 @@ a { color: #edca8d; text-underline-offset: .25em; }
 .lantern { position: absolute; z-index: 1; top: 59%; left: 19%; width: 16%; height: 16%; transform: translate(-50%,-50%); background: radial-gradient(ellipse, #ffad482b, transparent 65%); mix-blend-mode: screen; animation: flicker 5s infinite; }
 .apparition {
   position: absolute; z-index: 1; left: 29%; top: 49%; width: 26px; height: 68px;
-  opacity: 0; filter: blur(2px); background:
-    radial-gradient(ellipse 25% 15% at 51% 15%, #b8c8cf 74%, transparent 79%),
-    radial-gradient(ellipse 46% 54% at 50% 81%, #8d9ba1 38%, #8d9ba126 76%, transparent);
-  clip-path: polygon(36% 0, 65% 0, 71% 27%, 85% 47%, 100% 100%, 2% 100%, 17% 46%, 33% 27%);
+  opacity: 0; filter: blur(2px);
   animation: apparition 47s linear infinite;
 }
 @keyframes camera-drift { to { transform: scale(1.045) translateY(0.5%); } }
@@ -351,4 +348,95 @@ form label { display: block; margin-bottom: .55rem; color: #e1d0b3; font-weight:
   .portrait-gallery { grid-column: 1 / -1; }
   .hall-object { min-width: 0; justify-content: start; }
   .hall-object svg { width: 19px; }
+}
+
+/* Stage 05 · Spectral creatures */
+.hall-specters { position: absolute; inset: 0 0 auto; height: min(50svh, 29rem); pointer-events: none; z-index: 1; }
+.specter { --specter-width: clamp(4rem, 8vw, 6.1rem); display: grid; justify-items: center; }
+.spectral-form { display: block; width: 100%; height: auto; filter: drop-shadow(0 0 .75rem #c7e4e566); }
+.specter-drift { width: var(--specter-width); position: relative; opacity: .79; }
+.specter-drift::after {
+  content: "";
+  position: absolute;
+  inset: 49% -28% -5%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #b3cbd34f, transparent 69%);
+  filter: blur(.45rem);
+}
+.specter-action {
+  position: absolute;
+  left: calc(19% + var(--specter-slot) * 62%);
+  top: 47%;
+  transform: translateX(-50%);
+  width: clamp(7rem, 18vw, 10rem);
+  min-height: 44px;
+  padding: .3rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #f0eee5;
+  pointer-events: auto;
+  transition: opacity .28s ease;
+}
+.specter-action .specter-drift {
+  overflow: visible;
+  animation: specter-drift 11s ease-in-out infinite alternate;
+  animation-delay: calc(var(--specter-slot) * -3s);
+}
+.specter-label {
+  width: 100%;
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: .83rem;
+  padding: .34rem;
+  border: 1px solid #b7c7c45c;
+  color: #eaf0e8;
+  background: #161d21ee;
+}
+.specter-action .spectral-form { transition: transform .45s ease, opacity .4s ease; }
+.specter-action:is(:hover, :focus-visible) .spectral-form { transform: translateY(-.45rem) scale(1.15); }
+.specter-action:is(:hover, :focus-visible) .specter-label { border-color: #d6e7e3; }
+.specter-action[data-selected="true"] { opacity: .12; }
+.specter-ambient {
+  position: absolute;
+  left: calc(35% + var(--specter-slot) * 27%);
+  top: calc(31% + var(--specter-slot) * 19%);
+  --specter-width: clamp(2.5rem, 5vw, 4.4rem);
+  pointer-events: none;
+}
+.specter-ambient .specter-drift {
+  animation: specter-mist 16s ease-in-out infinite;
+  animation-delay: calc(var(--specter-slot) * -5s - 2s);
+}
+.apparition .specter-ambient { position: static; --specter-width: 100%; }
+.apparition .specter-drift { animation: none; }
+.landing[data-reading="true"] .hall-specters .specter-drift { animation-play-state: paused; }
+.landing[data-reading="true"] .hall-specters .specter-ambient { visibility: hidden; }
+.landing[data-reduced-motion="true"] .hall-specters .specter-drift { animation: none; opacity: .75; }
+.landing[data-reduced-motion="true"] .hall-specters .specter-ambient { visibility: hidden; }
+.landing[data-reduced-motion="true"] .specter-action .spectral-form,
+.landing[data-reduced-motion="true"] .specter-action { transition: none; transform: none; }
+.landing[data-reduced-motion="true"] .specter-action { transform: translateX(-50%); }
+@keyframes specter-drift {
+  0% { transform: translate(-.45rem, .18rem); }
+  100% { transform: translate(.55rem, -.7rem); }
+}
+@keyframes specter-mist {
+  0%, 100% { transform: translate(-.8rem, .55rem); opacity: .05; }
+  37% { opacity: .42; }
+  65% { opacity: .52; }
+  85% { transform: translate(1rem, -.6rem); opacity: .18; }
+}
+@media (max-width: 560px) {
+  .hall-specters { height: min(34svh, 17rem); }
+  .specter-action { left: calc(24% + var(--specter-slot) * 52%); top: 45%; --specter-width: 3rem; }
+  .specter-ambient { top: 48%; --specter-width: 2.1rem; }
+  .apparition .specter-ambient { --specter-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hall-specters .specter-drift { animation: none !important; opacity: .75; }
+  .hall-specters .specter-ambient { visibility: hidden; }
+  .specter-action, .specter-action .spectral-form { transition: none; }
+  .specter-action:is(:hover, :focus-visible) .spectral-form { transform: none; }
 }

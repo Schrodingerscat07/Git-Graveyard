@@ -8,6 +8,8 @@ import { demo } from '@/lib/demo';
 import { labels, parseRepository, sections, type CommitDetail, type Page, type RepoEntity, type Section, type Snapshot, type Source } from '@/lib/repository';
 import { useRepository } from './repository-provider';
 import { measureHealth } from '@/lib/health';
+import { hallEchoes, type GhostEntity } from '@/lib/ghosts';
+import { GhostEvidence, HallSpecters } from './spectral-creature';
 import { ContributorPortrait, HallObjects, HealthEvidence, syncLabel } from './hall-health';
 import { hallBackdrop, hallPath, findRoom } from '@/lib/rooms';
 import { Entrance, reducedMotionQuery } from './entrance';
@@ -16,7 +18,7 @@ import { useGateAmbience, usePreferences } from './preferences';
 type Session = { connected: boolean; configured: boolean; installUrl?: string };
 type AuthorizedItem = { id: number; title: string; url?: string; private?: boolean };
 type AccountPage = { items: AuthorizedItem[]; nextPage: number | null };
-type View = 'record' | 'picker' | 'about' | 'settings' | 'map' | 'health' | 'clock' | 'portrait';
+type View = 'record' | 'picker' | 'about' | 'settings' | 'map' | 'health' | 'clock' | 'portrait' | 'ghost';
 
 async function read<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, options);
@@ -34,6 +36,7 @@ export function Landing() {
   const [section, setSection] = useState<Section>('branches');
   const [commitDetail, setCommitDetail] = useState<CommitDetail | null>(null);
   const [portrait, setPortrait] = useState<RepoEntity | null>(null);
+  const [ghost, setGhost] = useState<GhostEntity | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
@@ -179,6 +182,8 @@ export function Landing() {
     try {
       const query = new URLSearchParams({ url: selected.repository.html_url, source: selected.source, commit: sha });
       setCommitDetail(await read<CommitDetail>('/api/repository?' + query));
+      setSection('commits');
+      setView('record');
       dialog.current?.scrollTo({ top: 0 });
     } catch (error) {
       setDialogError(error instanceof Error ? error.message : 'Could not load commit details.');
@@ -233,6 +238,11 @@ export function Landing() {
     }
   }
 
+  function openGhost(entity: GhostEntity) {
+    setGhost(entity);
+    open('ghost');
+  }
+
   const record = selected?.records[section];
   const health = selected ? measureHealth(selected) : null;
 
@@ -254,6 +264,8 @@ export function Landing() {
       </div>
     </header>}
     {location === 'intro' && <Entrance onFinish={arrive} />}
+    {room?.id === 'hall' && <HallSpecters entities={hallEchoes(selected)} ambient={!preferences.noScares}
+      selected={ghost?.id} disabled={busy} onInspect={openGhost} />}
     {room && <section className="threshold hall-threshold" aria-labelledby="hall-title">
       <div className="ornament" aria-hidden="true"><span /><i /><span /></div>
       <h1 id="hall-title" ref={hallHeading} tabIndex={-1}>{room.name}</h1>
@@ -292,7 +304,7 @@ export function Landing() {
       </footer>
     </section>}
     <dialog ref={dialog} className="ledger" aria-labelledby="dialog-title"
-      onClose={() => setPanelOpen(false)} onCancel={event => { if (busy) event.preventDefault(); }}>
+      onClose={() => { setPanelOpen(false); setGhost(null); }} onCancel={event => { if (busy) event.preventDefault(); }}>
       <button className="close" aria-label="Close" disabled={busy} onClick={() => dialog.current?.close()}><X size={21} /></button>
       {view === 'about' && <><h2 id="dialog-title">About GitGraveyard</h2><p>Choose a GitHub repository to see its branches, commits, contributors, open pull requests, and files. The demo uses a fictional repository.</p><p>The entrance opens into the hall, where you can investigate the selected repository.</p></>}
       {view === 'health' && selected && health && <HealthEvidence session={selected} health={health} />}
@@ -306,6 +318,9 @@ export function Landing() {
         <p>{selected.source === 'demo' ? 'The demo uses a fixed fictional snapshot.' : 'The time records when this application received the repository snapshot. GitHub responses may be cached.'}</p>
       </>}
       {view === 'portrait' && portrait && <ContributorPortrait contributor={portrait} />}
+      {view === 'ghost' && ghost && selected && <GhostEvidence entity={ghost} busy={busy}
+        context={(selected.source === 'demo' ? 'Fictional demo' : 'Live GitHub snapshot') + ' · ' + selected.repository.full_name}
+        onCommit={selected.source !== 'demo' && ghost.section === 'commits' ? () => void inspectCommit(ghost.entry.key) : undefined} />}
       {view === 'map' && room && <MansionMap current={room.id} onTravel={() => dialog.current?.close()} />}
       {view === 'settings' && <>
         <h2 id="dialog-title">Settings</h2>
