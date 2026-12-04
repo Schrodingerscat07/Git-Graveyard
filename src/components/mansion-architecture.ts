@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { exhibits, passages, roomCeiling, tileAt, tiles, tileSize } from '@/lib/mansion-floor';
+import { exhibits, groundElevation, isUpperRoom, passages, roomCeiling, tileAt, tiles, tileSize } from '@/lib/mansion-floor';
+import { makeCoffin } from './graveyard-geometry';
 import { findRoom, type RoomId } from '@/lib/rooms';
 
 function surface(base: string, kind: 'plank' | 'stone' | 'plaster') {
@@ -61,15 +62,25 @@ export function buildMansion(scene: T.Scene) {
     const z = tile.z * tileSize;
     const outdoors = tile.room === 'graveyard' && !tile.passage;
     const underground = tile.room === 'basement' || tile.room === 'dungeon';
-    box(underground || outdoors ? stone : wood, x, -.12, z, tileSize, .24, tileSize);
-    if (!outdoors) box(plaster, x, roomCeiling + .12, z, tileSize, .24, tileSize);
+    const elevation = groundElevation(x, z);
+    const stairs = tile.passage && isUpperRoom(tile.room);
+    if (stairs) {
+      for (let step = 0; step < 7; step++) {
+        const tread = tileSize / 7;
+        const sx = x - tileSize / 2 + (step + .5) * tread;
+        const height = groundElevation(sx, z);
+        box(wood, sx, height / 2 - .13, z, tread + .015, height + .26, tileSize);
+        box(rug, sx, height + .015, z, tread, .03, 1.02);
+      }
+    } else box(underground || outdoors ? stone : wood, x, elevation - .12, z, tileSize, .24, tileSize);
+    if (!outdoors) box(plaster, x, elevation + roomCeiling + .55, z, tileSize, .24, tileSize);
     if (tile.room === 'hall' && tile.x === 0) box(rug, x, .01, z, 1.65, .025, tileSize);
     directions.forEach(([dx, dz]) => {
       if (tileAt(tile.x + dx, tile.z + dz)) return;
       const wx = x + dx * tileSize / 2;
       const wz = z + dz * tileSize / 2;
       const wall = new T.Group();
-      wall.position.set(wx, 0, wz);
+      wall.position.set(wx, elevation, wz);
       wall.rotation.y = dx ? Math.PI / 2 : 0;
       geometry.add(wall);
       if (outdoors) {
@@ -78,7 +89,7 @@ export function buildMansion(scene: T.Scene) {
         box(iron, 0, 1.52, 0, tileSize, .055, .055, wall);
         return;
       }
-      box(underground ? stone : plaster, 0, 2, 0, tileSize, 4, .19, wall);
+      box(underground ? stone : plaster, 0, 2, 0, tileSize, 5.1, .19, wall);
       box(wood, 0, .55, 0, tileSize, 1.1, .22, wall);
       for (const y of [.13, 1.1, 3.66]) box(wood, 0, y, 0, tileSize, .12, .28, wall);
       for (const p of [-1.46, 1.46]) box(wood, p, 2, 0, .12, 4, .28, wall);
@@ -100,7 +111,7 @@ export function buildMansion(scene: T.Scene) {
         box(light, tx, 3.18, tz, .047, .14, .047);
       }
     }
-    if (tile.passage) {
+    if (tile.passage && !stairs) {
       if (tile.room === 'graveyard') box(wood, x, 3.48, z, tileSize, .34, .24);
       else {
         box(wood, x, 3.48, z, .24, .34, tileSize);
@@ -116,7 +127,9 @@ export function buildMansion(scene: T.Scene) {
     }
   }
 
+  const targets = new Map<T.Object3D, { room: RoomId; memory: boolean; lid?: T.Group }>();
   for (const [id, [x, z]] of Object.entries(exhibits) as [RoomId, [number, number]][]) {
+    const firstProp = geometry.children.length;
     box(id === 'graveyard' ? stone : wood, x, .52, z, 1.25, 1.04, .8);
     box(brass, x, 1.04, z, 1.28, .065, .82);
     box(brass, x, 1.23, z, .56, .26, .22);
@@ -139,6 +152,12 @@ export function buildMansion(scene: T.Scene) {
     const plaque = new T.Mesh(new T.PlaneGeometry(.96, .24), new T.MeshBasicMaterial({ map, side: T.DoubleSide }));
     plaque.position.set(x, .84, z + .407);
     geometry.add(plaque);
+
+    const hitbox = new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ visible: false }));
+    hitbox.position.set(x, groundElevation(x, z) + .7, z);
+    hitbox.scale.set(1.6, 1.5, 1.15);
+    scene.add(hitbox);
+    targets.set(hitbox, { room: id, memory: false });
 
     if (id === 'library') {
       for (const side of [-1, 1]) for (let row = 0; row < 3; row++) {
@@ -178,6 +197,7 @@ export function buildMansion(scene: T.Scene) {
       box(coldGlass, x, 1.99, z - 3.59, 1.11, 1.13, .065);
       box(brass, x, 2.25, z - 3.47, .06, .52, .07);
     }
+    if (isUpperRoom(id)) for (const prop of geometry.children.slice(firstProp)) prop.position.y += groundElevation(x, z);
   }
 
   function web(x: number, y: number, z: number, angle: number) {
@@ -223,8 +243,17 @@ export function buildMansion(scene: T.Scene) {
     if (combined) geometry.add(new T.Mesh(combined, material));
   }
   for (const original of originals) original.dispose();
+  const coffinTexture = surface('#342119', 'plank');
+  // The coffin owns this texture through its visible wooden meshes.
+  for (const [x, z] of [[-2.5, -23.8], [2.5, -24.7]]) {
+    const coffin = makeCoffin(coffinTexture);
+    coffin.root.position.set(x, 0, z);
+    scene.add(coffin.root);
+    targets.set(coffin.root, { room: 'graveyard', memory: true, lid: coffin.lid });
+  }
+
   const doorCube = new T.BoxGeometry(1, 1, 1);
-  return passages.map(passage => {
+  const doors = passages.map(passage => {
     const frame = new T.Group();
     frame.position.set(passage.x, 0, passage.z);
     frame.rotation.y = passage.orientation;
@@ -250,4 +279,5 @@ export function buildMansion(scene: T.Scene) {
     panel(wood, 0, 3.33, 0, 2.9, .2, .31, frame);
     return { ...passage, leaf };
   });
+  return { doors, targets };
 }

@@ -53,3 +53,14 @@ export const passages: { room: RoomId; x: number; z: number; orientation: number
     { room: east, x: 4.5, z: z * tileSize, orientation: -Math.PI / 2 }
   ])
 ];
+
+export const upperFloorHeight = 4.5;
+export function isUpperRoom(room: RoomId) {
+  return room === 'observatory' || room === 'clock-tower';
+}
+
+export function groundElevation(x: number, z: number) {
+  const room = roomAt(x, z);
+  if (!room || !isUpperRoom(room)) return 0;
+  return Math.max(0, Math.min(1, (Math.abs(x) - 4.5) / 6)) * upperFloorHeight;
+}

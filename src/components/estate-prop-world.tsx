@@ -44,6 +44,7 @@ export function EstatePropWorld({ kind, step = 0, paths = emptyPaths, links = em
       return mesh(new T.BoxGeometry(width, height, depth), material, x, y, z, parent);
     }
 
+    let orbit: T.Group | undefined;
     if (kind === 'book') {
       box(wood, 2.6, .18, .95, 0, .18, 0);
       const volumes = paths.slice(0, 8);
@@ -101,13 +102,19 @@ export function EstatePropWorld({ kind, step = 0, paths = emptyPaths, links = em
       }
       box(wood, 1.25, .1, .18, 0, .46, .56);
     } else if (kind === 'orrery') {
+      const frame = new T.Group();
+      orbit = frame;
+      scene.add(frame);
+      mesh(new T.CylinderGeometry(1.75, 1.9, .17, 48), wood, 0, .09, 0);
+      mesh(new T.CylinderGeometry(.13, .28, .5, 22), brass, 0, .36, 0);
+      mesh(new T.SphereGeometry(.22, 24, 16), bright, 0, .66, 0, frame);
       const positions = new Map<string, T.Vector3>();
       paths.forEach((path, index) => {
         const angle = index * Math.PI * 2 / paths.length;
-        const x = Math.sin(angle) * 2;
-        const z = Math.cos(angle) * 1.4;
+        const x = Math.sin(angle) * 1.55;
+        const z = Math.cos(angle) * 1.55;
         positions.set(path, new T.Vector3(x, .54, z));
-        const body = mesh(new T.SphereGeometry(path === selected ? .19 : .15, 20, 12), path === selected ? bright : brass, x, .54, z);
+        const body = mesh(new T.SphereGeometry(path === selected ? .19 : .15, 20, 12), path === selected ? bright : brass, x, .54, z, frame);
         body.userData.id = path;
         targets.push(body);
       });
@@ -117,10 +124,16 @@ export function EstatePropWorld({ kind, step = 0, paths = emptyPaths, links = em
         if (!start || !end || start.equals(end)) continue;
         const direction = end.clone().sub(start);
         const center = start.clone().addScaledVector(direction, .5);
-        const arm = mesh(new T.CylinderGeometry(.013, .013, direction.length(), 6), iron, center.x, center.y, center.z);
+        const arm = mesh(new T.CylinderGeometry(.013, .013, direction.length(), 6), iron, center.x, center.y, center.z, frame);
         arm.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), direction.normalize());
       }
       mesh(new T.TorusGeometry(1.65, .027, 8, 72).rotateX(Math.PI / 2), brass, 0, .35, 0);
+      mesh(new T.TorusGeometry(1.16, .015, 8, 64).rotateX(Math.PI / 2), brass, 0, .35, 0);
+      for (let tick = 0; tick < 24; tick++) {
+        const angle = tick * Math.PI / 12;
+        const marker = box(brass, .13, .012, .024, Math.cos(angle) * 1.68, .184, Math.sin(angle) * 1.68);
+        marker.rotation.y = -angle;
+      }
     } else if (kind === 'guide') {
       mesh(new T.ConeGeometry(.61, 1.43, 24), iron, 0, .75, 0);
       mesh(new T.SphereGeometry(.27, 24, 16).scale(.82, 1.16, .9), iron, 0, 1.55, 0);
@@ -144,6 +157,15 @@ export function EstatePropWorld({ kind, step = 0, paths = emptyPaths, links = em
       renderer.render(scene, camera);
     });
     resize.observe(container);
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    let animation = 0;
+    function animate(time: number) {
+      animation = requestAnimationFrame(animate);
+      if (!orbit || document.hidden || reduced.matches || container?.closest('[data-reduced-motion="true"]')) return;
+      orbit.rotation.y = Math.sin(time * .00044) * .45;
+      renderer.render(scene, camera);
+    }
+    if (orbit) animation = requestAnimationFrame(animate);
 
     const ray = new T.Raycaster();
     const pointer = new T.Vector2();
@@ -167,6 +189,7 @@ export function EstatePropWorld({ kind, step = 0, paths = emptyPaths, links = em
     renderer.domElement.addEventListener('pointermove', move);
     renderer.domElement.addEventListener('pointerup', activate);
     return () => {
+      cancelAnimationFrame(animation);
       resize.disconnect();
       renderer.domElement.removeEventListener('pointermove', move);
       renderer.domElement.removeEventListener('pointerup', activate);

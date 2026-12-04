@@ -62,3 +62,7 @@ Create original photorealistic wide cinematic jump scare frame inspired by the r
 ## Walkable mansion materials
 
 Architecture, webs, investigator plinths, and the new apparition meshes and procedural textures were built in project code using Three.js. The supplied watermarked overhead image informed the ceiling apparition's posing and was not copied into the runtime assets.
+
+## Blue torch and skeletal zombie
+
+The zombie silhouette, exposed ribs and ragged clothing were interpreted from the supplied reference with original articulated Three.js geometry. The source image is not a runtime asset. The torch, updated orrery and encounter sounds are generated in project code.

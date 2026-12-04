@@ -17,7 +17,6 @@ import { demoMemories } from '@/lib/demo-memories';
 import type { Memory, MemoryScan } from '@/lib/memories';
 import { ContributorPortrait, HallObjects, HealthEvidence, syncLabel } from './hall-health';
 import { hallBackdrop, hallPath, findRoom, type RoomId } from '@/lib/rooms';
-import { Entrance, reducedMotionQuery } from './entrance';
 import { MansionBackdrop } from './mansion-scene';
 import { useGateAmbience, usePreferences } from './preferences';
 type Session = { connected: boolean; configured: boolean; installUrl?: string };
@@ -65,8 +64,7 @@ export function Landing() {
   const pathname = usePathname();
   const router = useRouter();
   const room = pathname.startsWith('/mansion/') ? findRoom(pathname.split('/')[2]) : undefined;
-  const [entrance, setEntrance] = useState(false);
-  const location = room ? 'hall' : entrance ? 'intro' : 'gate';
+  const location = room ? 'hall' : 'gate';
   const { preferences, update } = usePreferences();
   useGateAmbience(!preferences.muted && !panelOpen && !room);
   const [session, setSession] = useState<Session | null>(null);
@@ -76,16 +74,24 @@ export function Landing() {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const refocusGate = useRef(false);
+  const firstEntry = useRef(true);
   const arrive = useCallback(() => router.push(hallPath), [router]);
 
   useEffect(() => {
     dialog.current?.close();
-    setEntrance(false);
     if (!room && refocusGate.current) {
       refocusGate.current = false;
       input.current?.focus();
     }
   }, [pathname, room]);
+
+  useEffect(() => {
+    if (!firstEntry.current) return;
+    firstEntry.current = false;
+    if (window.location.search || selected) return;
+    setSelected(demo);
+    if (pathname === '/') router.replace(hallPath);
+  }, [pathname, router, selected, setSelected]);
 
   function beginEntrance(repository: Snapshot) {
     preload(hallBackdrop, { as: 'image' });
@@ -101,8 +107,7 @@ export function Landing() {
     setSceneMemory(null);
     setSelected(repository);
     setSection('branches');
-    if (preferences.reducedMotion || matchMedia(reducedMotionQuery).matches) arrive();
-    else setEntrance(true);
+    arrive();
   }
 
   function returnToGate() {
@@ -289,10 +294,10 @@ export function Landing() {
 
   return <main className="landing" data-location={location} data-room={room?.id} data-reduced-motion={preferences.reducedMotion} data-reading={panelOpen}>
     {room ? <MansionExplorer startRoom={room.id} noScares={preferences.noScares} reduced={preferences.reducedMotion}
-      paused={panelOpen || busy} repository={selected ? dataMode + ' · ' + selected.repository.full_name : dataMode}
+      paused={panelOpen || busy} muted={preferences.muted} repository={selected ? dataMode + ' · ' + selected.repository.full_name : dataMode}
       restored={!!selected && restoration?.id === selected.repository.id && restoration.source === selected.source && restoration.resolved.length > 0}
-      onSettings={() => open('settings')} onLeave={returnToGate} onInspect={id => { setInvestigation(id); open('investigation'); }} /> :
-      <MansionBackdrop entrance={location === 'intro'} scareEnabled={!preferences.noScares}
+      onSettings={() => open('settings')} onLeave={returnToGate} onInspect={(id, memory) => { if (memory) openMemory(); else { setInvestigation(id); open('investigation'); } }} /> :
+      <MansionBackdrop entrance={false} scareEnabled={!preferences.noScares}
         still={preferences.reducedMotion || panelOpen} health={health} />}
     {!room && <div className="screen-frame" aria-hidden="true"><i/><i/><i/><i/></div>}
     {location === 'gate' && <header className="topbar">
@@ -304,7 +309,6 @@ export function Landing() {
         <button className="about" disabled={busy} onClick={() => open('about')}><CircleHelp size={16} /> About</button>
       </div>
     </header>}
-    {location === 'intro' && <Entrance onFinish={arrive} gentle={preferences.noScares} />}
     {location === 'gate' && <section className="threshold" aria-labelledby="title">
       <div className="ornament" aria-hidden="true"><span /><i /><span /></div>
       <h1 id="title">Git<span>Graveyard</span></h1>

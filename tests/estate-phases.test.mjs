@@ -79,7 +79,7 @@ test('reads real Git clean and conflict results and preserves fixture refs and w
   }
 });
 
-import { canWalk, exhibits, roomAt, tileAt, tileSize } from '../src/lib/mansion-floor.ts';
+import { canWalk, exhibits, groundElevation, roomAt, tileAt, tileSize } from '../src/lib/mansion-floor.ts';
 import { confirmedResolutions, restorationState } from '../src/lib/restoration.ts';
 
 test('mansion floors connect every room and enforce wall and plinth clearance', () => {
@@ -108,4 +108,26 @@ test('restoration only lights for a confirmed closed or merged pull request', ()
   ];
   assert.deepEqual(statuses.map(item => item.state), ['still open', 'closed', 'merged', 'unknown']);
   assert.deepEqual(confirmedResolutions(statuses), ['2', '3']);
+});
+
+test('both staircases rise continuously from the hall to the upper floor', () => {
+  for (const side of [-1, 1]) {
+    assert.equal(groundElevation(side * 4.5, 12), 0);
+    assert.equal(groundElevation(side * 7.5, 12), 2.25);
+    assert.equal(groundElevation(side * 12, 12), 4.5);
+    assert.ok(canWalk(side * 7.5, 12));
+    assert.equal(canWalk(side * 7.5, 13.48), false);
+  }
+  assert.equal(groundElevation(9, 0), 0);
+});
+
+import { advanceExposure, defenseStage } from '../src/lib/torch-defense.ts';
+
+test('blue torch must illuminate continuously for three seconds even after a grab', () => {
+  assert.equal(defenseStage(1.1, 0, false), 'approaching');
+  assert.equal(defenseStage(.99, 2.99, false), 'grabbed');
+  assert.equal(advanceExposure(2.99, .1, false), 0);
+  assert.equal(defenseStage(2, 0, true), 'grabbed');
+  const exposure = advanceExposure(2.98, .02, true);
+  assert.equal(defenseStage(.8, exposure, true), 'repelled');
 });

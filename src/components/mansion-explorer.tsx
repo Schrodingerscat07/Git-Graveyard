@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import * as T from 'three';
-import { canWalk, exhibits, roomAt } from '@/lib/mansion-floor';
+import { canWalk, exhibits, groundElevation, roomAt } from '@/lib/mansion-floor';
 import { findRoom, rooms, type RoomId } from '@/lib/rooms';
-import { ExplorerMap, type PlayerPosition } from './explorer-map';
+import { evidence, ExplorerMap, type PlayerPosition } from './explorer-map';
 import { buildMansion } from './mansion-architecture';
+import { createMansionAudio } from './mansion-audio';
+import { buildTorchDefense, type DefenseStatus } from './mansion-torch';
 import { makeApparition } from './mansion-apparition';
 import { disposeScene } from './graveyard-geometry';
 
@@ -21,24 +23,25 @@ const touchControls: [Command, string, string][] = [
   ['left', 'Turn left', '↶'], ['right', 'Turn right', '↷'], ['up', 'Look up', '⌃'], ['down', 'Look down', '⌄']
 ];
 
-export function MansionExplorer({ startRoom, reduced, noScares, restored, paused, repository, onSettings, onLeave, onInspect }: {
-  startRoom: RoomId; reduced: boolean; noScares: boolean; restored: boolean; paused: boolean; repository: string; onSettings: () => void; onLeave: () => void; onInspect: (room: RoomId) => void;
+export function MansionExplorer({ startRoom, reduced, noScares, restored, paused, muted, repository, onSettings, onLeave, onInspect }: {
+  startRoom: RoomId; reduced: boolean; noScares: boolean; restored: boolean; paused: boolean; muted: boolean; repository: string; onSettings: () => void; onLeave: () => void; onInspect: (room: RoomId, memory?: boolean) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const commands = useRef<Controls | null>(null);
   const interaction = useRef<HTMLButtonElement>(null);
-  const callbacks = useRef({ noScares, reduced, paused, restored, onSettings, onInspect });
+  const callbacks = useRef({ noScares, reduced, paused, muted, restored, onSettings, onInspect });
   const [location, setLocation] = useState(startRoom);
   const [near, setNear] = useState(false);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const [map, showMap] = useState(false);
+  const [defense, setDefense] = useState<DefenseStatus>({ stage: 'idle', percent: 0 });
 
-  const [position, setPosition] = useState<PlayerPosition>({ x: exhibits[startRoom][0], z: exhibits[startRoom][1] + 2.8, yaw: 0 });
+  const [position, setPosition] = useState<PlayerPosition>({ x: exhibits[startRoom][0], z: exhibits[startRoom][1] + 2.8, yaw: 0, elevation: groundElevation(exhibits[startRoom][0], exhibits[startRoom][1]) });
   const [destination, setDestination] = useState<RoomId>();
   const mapVisible = useRef(false);
-  useEffect(() => { callbacks.current = { noScares, reduced, paused, restored, onSettings, onInspect }; },
-    [noScares, reduced, paused, restored, onSettings, onInspect]);
+  useEffect(() => { callbacks.current = { noScares, reduced, paused, muted, restored, onSettings, onInspect }; },
+    [noScares, reduced, paused, muted, restored, onSettings, onInspect]);
   useEffect(() => { mapVisible.current = map; }, [map]);
 
   function toggleMap() {
@@ -60,14 +63,14 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, paused
     const camera = new T.PerspectiveCamera(68, 1, .06, 75);
     camera.rotation.order = 'YXZ';
     const [startX, startZ] = exhibits[startRoom];
-    camera.position.set(startRoom === 'hall' ? 0 : startX, 1.65, startRoom === 'hall' ? 10 : startZ + 2.8);
+    camera.position.set(startRoom === 'hall' ? 0 : startX, 1.65 + groundElevation(startX, startZ), startRoom === 'hall' ? 10 : startZ + 2.8);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.toneMapping = T.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.2;
     renderer.domElement.setAttribute('aria-hidden', 'true');
     container.append(renderer.domElement);
 
-    const doors = buildMansion(scene);
+    const { doors, targets } = buildMansion(scene);
     scene.add(new T.HemisphereLight('#a9b8c3', '#301e15', 1.55));
     const lamp = new T.PointLight('#ffc083', 11.5, 11, 1.85);
     scene.add(lamp);
@@ -86,6 +89,28 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, paused
     scene.add(visitor);
     visitor.visible = false;
     let hasVisitor = false;
+    const ray = new T.Raycaster();
+    ray.far = 3.6;
+    const clickPoint = new T.Vector2();
+    const direction = new T.Vector3();
+    const closeGhost = new T.Vector3();
+    const meshes = [...targets.keys()];
+    let audio: ReturnType<typeof createMansionAudio> | undefined;
+    const torch = buildTorchDefense(scene, camera, setDefense, sound => audio?.sound(sound));
+    let nextStep = 0;
+    let nextScare = performance.now() + 7000 + Math.random() * 7500;
+    let scareUntil = 0;
+
+    function enableAudio() {
+      if (callbacks.current.muted || !window.AudioContext) return;
+      try {
+        audio ??= createMansionAudio();
+        audio.resume();
+      } catch {
+        // Exploration runs without audio when the platform denies playback.
+      }
+    }
+
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     let zone = startRoom;
     let inReach = false;
@@ -103,9 +128,10 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, paused
     let frame = 0;
     let previous = performance.now();
     let contextLost = false;
+    let freeLook = false;
     const held = new Set<Command>();
     const velocity = new T.Vector2();
-    let drag: { id: number; x: number; y: number } | undefined;
+    let drag: { id: number; x: number; y: number; moved: boolean } | undefined;
 
     function resize() {
       if (!container || !container.clientWidth || !container.clientHeight) return;
@@ -117,11 +143,33 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, paused
     observer.observe(container);
     resize();
     setReady(true);
-    commands.current = { start: key => held.add(key), stop: key => held.delete(key) };
+    commands.current = { start: key => { enableAudio(); held.add(key); }, stop: key => held.delete(key) };
 
     function inspect() {
       if (inReach && !mapVisible.current && !callbacks.current.paused) callbacks.current.onInspect(zone);
     }
+    function clickObject(event: PointerEvent) {
+      if (callbacks.current.paused || mapVisible.current) return false;
+      const bounds = renderer.domElement.getBoundingClientRect();
+      const locked = document.pointerLockElement === container;
+      clickPoint.set(locked ? 0 : (event.clientX - bounds.left) / bounds.width * 2 - 1,
+        locked ? 0 : 1 - (event.clientY - bounds.top) / bounds.height * 2);
+      ray.setFromCamera(clickPoint, camera);
+      for (const hit of ray.intersectObjects(meshes, true)) {
+        let object: T.Object3D | null = hit.object;
+        while (object && !targets.has(object)) object = object.parent;
+        const target = object && targets.get(object);
+        if (!target || target.room !== zone) continue;
+        if (target.lid) {
+          target.lid.userData.open = true;
+          audio?.sound('door');
+        }
+        callbacks.current.onInspect(target.room, target.memory);
+        return true;
+      }
+      return false;
+    }
+
     function keyDown(event: KeyboardEvent) {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target !== container) return;
       const key = bindings[event.code];
@@ -131,8 +179,8 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, paused
         held.add(key);
       }
       if (event.code === 'KeyE' || event.code === 'Enter') { event.preventDefault(); inspect(); }
-      if (event.code === 'KeyM') { event.preventDefault(); showMap(value => !value); }
-      if (event.code === 'Escape') { event.preventDefault(); if (mapVisible.current) showMap(false); else callbacks.current.onSettings(); }
+      if (event.code === 'KeyM') { event.preventDefault(); if (document.pointerLockElement) document.exitPointerLock(); showMap(value => !value); }
+      if (event.code === 'Escape') { event.preventDefault(); freeLook = false; if (mapVisible.current) showMap(false); else callbacks.current.onSettings(); }
     }
     function keyUp(event: KeyboardEvent) {
       const key = bindings[event.code];
@@ -141,18 +189,40 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, paused
     function clear() { held.clear(); }
     function dragStart(event: PointerEvent) {
       if (event.button !== 0) return;
-      drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      enableAudio();
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
       container?.focus({ preventScroll: true });
       container?.setPointerCapture(event.pointerId);
     }
     function dragMove(event: PointerEvent) {
-      if (drag?.id !== event.pointerId) return;
+      if (drag?.id !== event.pointerId) {
+        if (freeLook && event.pointerType === 'mouse' && !mapVisible.current && !callbacks.current.paused &&
+            document.pointerLockElement !== container) {
+          yaw -= event.movementX * .0025;
+          pitch -= event.movementY * .0025;
+        }
+        return;
+      }
+      if (document.pointerLockElement === container) return;
+      drag.moved ||= Math.abs(event.clientX - drag.x) + Math.abs(event.clientY - drag.y) > 2;
       yaw -= (event.clientX - drag.x) * .004;
       pitch -= (event.clientY - drag.y) * .004;
       drag.x = event.clientX;
       drag.y = event.clientY;
     }
     function dragEnd() { drag = undefined; }
+    function release(event: PointerEvent) {
+      if (!drag || drag.moved || clickObject(event) || event.pointerType !== 'mouse' || mapVisible.current) return;
+      freeLook = true;
+      if (document.pointerLockElement !== container) {
+        try { void container?.requestPointerLock?.()?.catch(() => {}); } catch {}
+      }
+    }
+    function mouseLook(event: MouseEvent) {
+      if (document.pointerLockElement !== container || callbacks.current.paused) return;
+      yaw -= event.movementX * .0025;
+      pitch -= event.movementY * .0025;
+    }
     function lost(event: Event) {
       event.preventDefault();
       contextLost = true;
@@ -164,6 +234,8 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, paused
     container.addEventListener('blur', clear);
     container.addEventListener('pointerdown', dragStart);
     container.addEventListener('pointermove', dragMove);
+    container.addEventListener('pointerup', release);
+    document.addEventListener('mousemove', mouseLook);
     container.addEventListener('lostpointercapture', dragEnd);
     renderer.domElement.addEventListener('webglcontextlost', lost);
     window.addEventListener('keyup', keyUp);
@@ -176,6 +248,7 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, paused
       camera.rotation.set(pitch, yaw, 0);
       const forward = Number(keys.has('w')) - Number(keys.has('s'));
       const strafe = Number(keys.has('d')) - Number(keys.has('a'));
+      if (torch.grabbed()) return;
       velocity.set(-Math.sin(yaw) * forward + Math.cos(yaw) * strafe, -Math.cos(yaw) * forward - Math.sin(yaw) * strafe);
       if (velocity.lengthSq() > 0) {
         velocity.normalize().multiplyScalar(dt * 3.65);
@@ -193,18 +266,36 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, paused
       if (document.hidden) return;
 
       const state = callbacks.current;
-      if (state.paused) held.clear();
+      if (state.paused) {
+        freeLook = false;
+        held.clear();
+        if (document.pointerLockElement === container) document.exitPointerLock();
+      }
+      audio?.mute(state.muted || state.paused);
+      const oldX = camera.position.x;
+      const oldZ = camera.position.z;
       if (wasPaused && !state.paused) container?.focus({ preventScroll: true });
       wasPaused = state.paused;
       if (!state.paused) advance(dt, held);
+      const elevation = groundElevation(camera.position.x, camera.position.z);
+      camera.position.y = T.MathUtils.damp(camera.position.y, elevation + 1.65, 13, dt);
+      if (now >= nextStep && Math.hypot(camera.position.x - oldX, camera.position.z - oldZ) > .006) {
+        audio?.sound('step');
+        nextStep = now + 330;
+      }
 
+      for (const target of targets.values()) {
+        const lid = target.lid;
+        if (lid?.userData.open) lid.rotation.z = state.reduced || motion.matches ? 1 : T.MathUtils.damp(lid.rotation.z, 1, 8, dt);
+      }
       for (const door of doors) {
         const distance = Math.hypot(camera.position.x - door.x, camera.position.z - door.z);
         const goal = distance < 3.7 ? -Math.PI * .51 : 0;
+        if (goal !== 0 && Math.abs(door.leaf.rotation.y) < .001 && !state.paused) audio?.sound('door');
         door.leaf.rotation.y = state.reduced || motion.matches ? goal : T.MathUtils.damp(door.leaf.rotation.y, goal, 7, dt);
       }
       if (now - lastMapUpdate > 75 && mapVisible.current) {
-        setPosition({ x: camera.position.x, z: camera.position.z, yaw });
+        setPosition({ x: camera.position.x, z: camera.position.z, yaw, elevation });
         lastMapUpdate = now;
       }
 
@@ -221,12 +312,13 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, paused
       if (reach !== inReach) { inReach = reach; setNear(reach); }
       lamp.position.copy(camera.position);
       lamp.position.y += .28;
-      roomGlow.position.set(x, 2.45, z);
+      roomGlow.position.set(x, groundElevation(x, z) + 2.45, z);
       roomGlow.intensity = zone === 'hall' && state.restored ? 44 : 25;
       roomGlow.color.set(zone === 'graveyard' || zone === 'observatory' ? '#9eb9ce' : '#ffb571');
 
       const ghost = ghosts.get(zone)!;
-      const calm = state.noScares || state.reduced || state.paused || motion.matches || mapVisible.current;
+      torch.frame(now, dt, zone, state.noScares || state.reduced || motion.matches, state.paused || mapVisible.current);
+      const calm = state.noScares || state.reduced || state.paused || motion.matches || mapVisible.current || torch.active();
       if (calm) {
         hauntUntil = 0;
         hauntAt = now + 3200 + Math.random() * 4900;
@@ -246,6 +338,7 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, paused
           ghost.rotation.z = zone === 'clock-tower' ? Math.PI : side * .33;
         } else if (zone === 'observatory') ghost.position.y = 2.55;
         else if (zone === 'chapel') { ghost.position.y = .92; ghost.rotation.y = -Math.PI / 2; }
+        ghost.position.y += groundElevation(ghost.position.x, ghost.position.z);
         hauntOrigin.copy(ghost.position);
         hauntTarget.copy(ghost.position);
         hauntTarget.x = x - side * 1.7;
@@ -262,7 +355,7 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, paused
         hasVisitor = zone !== 'hall' && zone !== 'basement' && Math.random() < .46;
         hauntStarted = now;
         hauntUntil = now + 3900 + Math.random() * 2800;
-        hauntAt = hauntUntil + 12000 + Math.random() * 16000;
+        hauntAt = hauntUntil + 4500 + Math.random() * 8500;
       }
       const active = !calm && now < hauntUntil;
       ghost.visible = active && !hasVisitor;
@@ -270,7 +363,7 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, paused
       if (visitor.visible) {
         const progress = T.MathUtils.smoothstep(now, hauntStarted, hauntUntil);
         visitor.position.lerpVectors(hauntOrigin, hauntTarget, progress);
-        visitor.position.y = T.MathUtils.clamp(visitor.position.y, 1.28, 2.6);
+        visitor.position.y = Math.max(visitor.position.y, groundElevation(visitor.position.x, visitor.position.z) + 1.28);
         visitor.lookAt(camera.position.x, visitor.position.y, camera.position.z);
         portraitMaterial.opacity = Math.min(1, (now - hauntStarted) / 370, (hauntUntil - now) / 540) * .86;
       }
@@ -278,6 +371,25 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, paused
         const progress = T.MathUtils.smoothstep(now, hauntStarted, hauntUntil);
         ghost.position.lerpVectors(hauntOrigin, hauntTarget, progress);
         ghost.position.y += Math.sin((now - hauntStarted) / 290) * .035;
+      }
+      if (calm) {
+        scareUntil = 0;
+        if (now >= nextScare) nextScare = now + 4200 + Math.random() * 6200;
+      } else if (now >= nextScare) {
+        camera.getWorldDirection(direction);
+        closeGhost.copy(camera.position).addScaledVector(direction, 1.35);
+        if (canWalk(closeGhost.x, closeGhost.z) && Math.abs(direction.y) < .73) {
+          scareUntil = now + 650;
+          nextScare = now + 10000 + Math.random() * 9500;
+          audio?.sound('scare');
+        } else nextScare = now + 2300 + Math.random() * 2700;
+      }
+      if (!calm && now < scareUntil) {
+        visitor.visible = true;
+        visitor.position.copy(closeGhost);
+        visitor.position.y -= .29;
+        visitor.lookAt(camera.position);
+        portraitMaterial.opacity = Math.min(.93, (scareUntil - now) / 240);
       }
       renderer.render(scene, camera);
     }
@@ -290,6 +402,10 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, paused
       container.removeEventListener('blur', clear);
       container.removeEventListener('pointerdown', dragStart);
       container.removeEventListener('pointermove', dragMove);
+      container.removeEventListener('pointerup', release);
+      document.removeEventListener('mousemove', mouseLook);
+      if (document.pointerLockElement === container) document.exitPointerLock();
+      audio?.dispose();
       container.removeEventListener('lostpointercapture', dragEnd);
       renderer.domElement.removeEventListener('webglcontextlost', lost);
       window.removeEventListener('keyup', keyUp);
@@ -310,7 +426,7 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, paused
     <div className="explorer-view" ref={host} tabIndex={0} aria-label="Mansion view. WASD to walk. Arrow keys to look. E to investigate." />
     {!ready && !failed && <p className="explorer-loading" role="status">Preparing the mansion…</p>}
     <header className="explorer-hud">
-      <div><span title={repository}>{repository}</span><h1 aria-live="polite">{room.name}</h1></div>
+      <div><span title={repository}>{repository}</span><h1 aria-live="polite">{room.name}</h1><span className="room-evidence-label">{evidence[location]}</span></div>
       <div className="explorer-actions">
         <button className="secondary" onClick={toggleMap} aria-expanded={map || failed}>Room map</button>
         <button className="secondary" onClick={onSettings}>Settings</button>
@@ -323,10 +439,18 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, paused
       else { setDestination(id === destination ? undefined : id); host.current?.focus({ preventScroll: true }); }
     }} />}
     {ready && !failed && <>
-      <div className="explorer-reticle" aria-hidden="true" />
+      <div className="explorer-reticle" data-defending={defense.percent > 0} aria-hidden="true" />
+      {!map && defense.stage !== 'idle' && <aside className="torch-defense" data-stage={defense.stage}>
+        <strong role="status">{defense.stage === 'grabbed' ? 'It has your legs. Aim down.' :
+          defense.stage === 'repelled' ? 'Zombie destroyed' : 'Zombie approaching'}</strong>
+        {defense.stage !== 'repelled' && <>
+          <span>Keep the blue beam on it for 3 seconds</span>
+          <progress aria-label="Continuous torch exposure" value={defense.percent} max={100} />
+        </>}
+      </aside>}
       {near && !map && <button className="primary explorer-inspect" onClick={() => onInspect(location)}>Investigate {room.name} · E</button>}
       <footer className="explorer-controls">
-        <p>WASD to walk · Drag or use arrows to look · E to investigate · M for map</p>
+        <p>Click for mouse-look · WASD to walk · Click or E to inspect · M for map</p>
         <div className="explorer-touch" aria-label="Movement controls">
           {touchControls.map(([key, label, icon]) => <button className="secondary" key={key} aria-label={label}
             onPointerDown={event => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); commands.current?.start(key); }}

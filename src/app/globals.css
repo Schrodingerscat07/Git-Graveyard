@@ -793,3 +793,16 @@ form label { display: block; margin-bottom: .55rem; color: #e1d0b3; font-weight:
   .explorer-actions { max-width: 10rem; }
   .explorer-inspect { width: max-content; max-width: calc(100% - 2rem); bottom: 8.4rem; }
 }
+
+.map-levels { display: flex; flex-wrap: wrap; gap: .35rem; }
+.map-levels button { padding: .35rem .5rem; min-height: 40px; font-size: .72rem; }
+.map-levels button[aria-pressed="true"] { background: #614830; border-color: #d1ad71; }
+.explorer-map svg { height: clamp(12rem, 43dvh, 26rem); }
+.explorer-map svg rect { stroke-width: 0; }
+.map-player { filter: drop-shadow(0 0 .35px #2fbaff); }
+
+.torch-defense { position: absolute; z-index: 1; left: 50%; top: 23%; translate: -50%; width: min(22rem, calc(100% - 2rem)); display: grid; gap: .3rem; background: #0e171ce8; border: 1px solid #679aca; text-align: center; padding: .65rem .9rem; color: #d6eaff; pointer-events: none; }
+.torch-defense[data-stage="grabbed"] { border-color: #bd745b; }
+.torch-defense span { font-size: .82rem; }
+.torch-defense progress { width: 100%; height: .45rem; accent-color: #49aaff; }
+.explorer-reticle[data-defending="true"] { border-color: #8edcff; filter: drop-shadow(0 0 6px #40baff); }

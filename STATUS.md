@@ -126,3 +126,20 @@ The final local production build, typecheck, and 24 tests passed. Browser verifi
 - The floor map uses the actual collision layout and passage positions. Its arrow tracks camera position and heading, and its legend labels the repository evidence in every room. The map can mark a destination, and doubles as the room index when WebGL is unavailable.
 - Seven hinged doors animate on approach. Reduced-motion mode opens them without a swing. Room-specific apparitions move between encounter positions with randomized timing, including ceiling crawling and a textured specter. Hauntings pause during map use and investigation, and remain opt-in.
 - The production preview was checked with keyboard movement, a tracked map marker, all eight map entries, a 390 px layout, the labeled restoration sequence, and walking through the Clock Tower doorway to open its evidence in place.
+
+## Mouse-look, stairs, and in-world interaction
+
+- A new visit opens the fictional repository directly in the mansion. Repository switching remains available through Return to gate.
+- Click the scene for mouse-look. Browsers that decline pointer lock use unlocked mouse movement after the click. Touch drag and keyboard controls remain available.
+- Two carpeted staircases lead to the raised Observatory and Clock Tower. The floor plan follows elevation by default, shows a blue location dot and heading, and has manual floor selectors.
+- Click marked exhibits to open investigations. The two physical graveyard coffins open their lids and bring up deleted-file memories.
+- Added synthesized wind, footsteps, hinges and scare stings. Audio starts after a browser gesture. Encounters use randomized timing and pause while reading, viewing the map, or using reduced motion. Existing mute and no-scare preferences remain respected.
+- Browser verification covered direct demo entry, the movable map dot, climbing to the Clock Tower and switching floors, and opening Buried Memories by clicking a coffin.
+
+## Blue torch and room animation audit
+
+- A hand-held blue spotlight follows the first-person camera. Animated skeletal zombies spawn at variable times on walkable floor, approach or grab the player, and can be destroyed by three continuous seconds of centered light. Looking away resets the exposure gauge. A grab stops walking while leaving look controls available.
+- Zombie audio and room threats respect mute, no-scare and reduced-motion settings. Maps and evidence pause encounters. Existing wandering apparitions and jumpscares stay on when the player is outside an active zombie encounter.
+- The Observatory now places module bodies and their links on a rotating brass orrery with a graduated base. Rotation respects reduced motion and the direct module controls remain usable. Every room displays its evidence purpose in the first-person HUD.
+- Production browser audit opened all eight expected demo investigations with no console errors. A randomly spawned zombie was observed in the approach and leg-grab states. A separate spawn was observed reaching Zombie destroyed after sustained aim. Unit coverage checks that interrupted exposure resets and that three continuous seconds cross the defeat threshold.
+- The latest browser sweep covered all room panels and shared combat. It did not independently observe a complete randomized ghost and audio cycle in every room.

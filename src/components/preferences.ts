@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 
 type Preferences = { reducedMotion: boolean; muted: boolean; noScares: boolean };
-const defaults: Preferences = { reducedMotion: false, muted: true, noScares: true };
+const defaults: Preferences = { reducedMotion: false, muted: false, noScares: false };
 const key = 'gitgraveyard-preferences';
 
 export function usePreferences() {
@@ -13,8 +13,8 @@ export function usePreferences() {
       const saved = JSON.parse(localStorage.getItem(key) ?? '{}');
       setPreferences({
         reducedMotion: saved.reducedMotion === true,
-        muted: saved.muted !== false,
-        noScares: saved.noScares !== false
+        muted: saved.muted === true,
+        noScares: saved.noScares === true
       });
     } catch {
       // Session defaults are available when storage is disabled.
