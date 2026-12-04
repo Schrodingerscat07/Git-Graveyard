@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { exhibits, groundElevation, isUpperRoom, passages, roomCeiling, tileAt, tiles, tileSize } from '@/lib/mansion-floor';
+import { landscape } from './mansion-paintings';
 import { makeCoffin } from './graveyard-geometry';
 import { findRoom, type RoomId } from '@/lib/rooms';
 
@@ -93,7 +94,31 @@ export function buildMansion(scene: T.Scene) {
       box(wood, 0, .55, 0, tileSize, 1.1, .22, wall);
       for (const y of [.13, 1.1, 3.66]) box(wood, 0, y, 0, tileSize, .12, .28, wall);
       for (const p of [-1.46, 1.46]) box(wood, p, 2, 0, .12, 4, .28, wall);
-      if ((tile.x + tile.z) % 2 === 0 && !tile.passage) {
+      if (tile.room === 'hall' && dx === 1 && [3, 1, -1].includes(tile.z)) {
+        const panel = (3 - tile.z) / 2;
+        box(wood, 0, 2.83, -.14, 1.57, 1.57, .12, wall);
+        box(brass, 0, 2.83, -.21, 1.47, 1.47, .05, wall);
+        const painting = new T.Mesh(new T.PlaneGeometry(1.37, 1.37), landscape(panel));
+        painting.position.set(0, 2.83, -.25);
+        painting.rotation.y = Math.PI;
+        wall.add(painting);
+        if (panel === 2) {
+          // A shallow negative relief: the nose recedes farther than the cheeks.
+          const relief = new T.PlaneGeometry(.62, .82, 40, 48);
+          const vertices = relief.attributes.position;
+          for (let i = 0; i < vertices.count; i++) {
+            const x = vertices.getX(i), y = vertices.getY(i);
+            const oval = Math.max(0, 1 - (x / .3) ** 2 - (y / .39) ** 2);
+            const nose = Math.exp(-((x / .05) ** 2 + (y / .12) ** 2));
+            const sockets = Math.exp(-(((Math.abs(x) - .11) / .064) ** 2 + ((y - .09) / .047) ** 2));
+            vertices.setZ(i, -oval * (.082 + .082 * nose - .052 * sockets));
+          }
+          relief.computeVertexNormals();
+          const mask = new T.Mesh(relief, new T.MeshStandardMaterial({ color: '#c6ac8c', roughness: .92 }));
+          mask.position.set(0, .02, .18);
+          painting.add(mask);
+        }
+      } else if ((tile.x + tile.z) % 2 === 0 && !tile.passage) {
         box(brass, 0, 2.25, 0, .32, .12, .38, wall);
         box(light, 0, 2.42, 0, .08, .23, .39, wall);
       }
