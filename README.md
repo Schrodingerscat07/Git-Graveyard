@@ -2,6 +2,8 @@
 
 Every repository has its ghosts.
 
+[Watch the Kiroween 2026 demo on YouTube](https://youtu.be/L_5JryR5Rtk)
+
 GitGraveyard opens at the gates of a Victorian mansion. Enter a public GitHub repository, connect a GitHub App installation, or browse the labeled fictional demo. Selecting a repository starts a skippable cinematic entrance. In the Entrance Hall, choose Investigate repository to reopen the repository ledger. Use room doors or the map to travel. Room URLs such as `/mansion/library` also open directly without an active repository. The repository ledger exposes live metadata and five collections for later mansion features.
 
 ## Roadmap
