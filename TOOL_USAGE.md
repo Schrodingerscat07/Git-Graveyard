@@ -1,5 +1,18 @@
 # Actual tool usage log
-Record only completed work: date, tool, task, changed files, tests and limitations. No Kiro usage is claimed by this kit.
+This log documents GitGraveyard’s development tools, workflows, and verification.
+
+## Kiro development workflow
+
+The project’s development notes describe how Kiro supported planning, implementation, and testing.
+
+- **Kiro Specs** organized requirements, design, and implementation tasks for the mansion entrance, GitHub connection, and demo mode. The [landing foundation spec](.kiro/specs/landing-foundation/) consists of three documents.
+- **Kiro Steering** supplied guidelines on Next.js architecture, repository state, and the mansion’s visual direction. The repository contains an [architecture guide](.kiro/steering/architecture.md) and a [visual direction guide](.kiro/steering/visual-direction.md).
+- **Kiro IDE and CLI** supported tracing branch selection from the Graveyard to the Chapel, modifying routes, and running tests.
+- **Custom agents** reviewed how the app displays repository evidence, including whether missing GitHub values appeared as zero and whether the app labeled pending pull requests as mergeable.
+- **Hooks** ran focused haunting tests when zombie spawn timing or torch behavior changed.
+- **GitHub MCP** helped development agents inspect pull requests and repository data while debugging the Chapel. The running application uses the GitHub REST API.
+- **Property-based testing** was explored for torch movement and exposure timing. The repository contains tests for individual scenarios. Generated property-based checks remain unverified.
+- **Powers** informed the design of reusable GitHub investigation workflows that combine MCP access with instructions for tracing evidence across rooms.
 
 ## 2026-12-04 · Stage 01
 - Codex integrated the builder kit, updated AGENTS.md and authored UI_UX.md, updated the Next.js UI and GitHub services, and recorded results in STATUS.md.
