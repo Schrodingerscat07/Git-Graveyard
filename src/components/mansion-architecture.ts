@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { exhibits, roomCeiling, tileAt, tiles, tileSize } from '@/lib/mansion-floor';
+import { exhibits, passages, roomCeiling, tileAt, tiles, tileSize } from '@/lib/mansion-floor';
 import { findRoom, type RoomId } from '@/lib/rooms';
 
 function surface(base: string, kind: 'plank' | 'stone' | 'plaster') {
@@ -223,5 +223,31 @@ export function buildMansion(scene: T.Scene) {
     if (combined) geometry.add(new T.Mesh(combined, material));
   }
   for (const original of originals) original.dispose();
+  const doorCube = new T.BoxGeometry(1, 1, 1);
+  return passages.map(passage => {
+    const frame = new T.Group();
+    frame.position.set(passage.x, 0, passage.z);
+    frame.rotation.y = passage.orientation;
+    scene.add(frame);
+    const leaf = new T.Group();
+    leaf.position.x = -1.28;
+    frame.add(leaf);
+    function panel(mat: T.Material, x: number, y: number, z: number, w: number, h: number, d: number, parent: T.Object3D) {
+      const mesh = new T.Mesh(doorCube, mat);
+      mesh.position.set(x, y, z);
+      mesh.scale.set(w, h, d);
+      parent.add(mesh);
+    }
+    panel(wood, 1.28, 1.62, 0, 2.56, 3.24, .17, leaf);
+    for (const side of [-1, 1]) {
+      for (const y of [.88, 2.28]) {
+        panel(iron, 1.28, y, side * .093, 2.13, 1.06, .042, leaf);
+        panel(wood, 1.28, y, side * .126, 1.85, .8, .035, leaf);
+      }
+      panel(brass, 2.31, 1.28, side * .13, .14, .27, .11, leaf);
+      panel(wood, side * 1.38, 1.68, 0, .22, 3.36, .31, frame);
+    }
+    panel(wood, 0, 3.33, 0, 2.9, .2, .31, frame);
+    return { ...passage, leaf };
+  });
 }
-

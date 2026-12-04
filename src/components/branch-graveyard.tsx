@@ -39,8 +39,8 @@ const groups: { status: BranchStatus; label: string; empty: string }[] = [
 
 export type BranchSelection = { branch: BranchActivity; survey: BranchSurvey; days: number };
 
-export function BranchGraveyard({ session, ritual, onSelect, memories, onMemory, paused, reduced }: {
-  session: RepoSession; ritual?: RitualSource; onSelect: (selection: BranchSelection) => void;
+export function BranchGraveyard({ session, ritual, onSelect, memories, onMemory, paused, reduced, embedded = false }: {
+  session: RepoSession; embedded?: boolean; ritual?: RitualSource; onSelect: (selection: BranchSelection) => void;
   memories: Memory[]; onMemory: (memory?: Memory) => void; paused: boolean; reduced: boolean;
 }) {
   const [survey, setSurvey] = useState<BranchSurvey | null>(null);
@@ -105,8 +105,8 @@ export function BranchGraveyard({ session, ritual, onSelect, memories, onMemory,
   }
 
   return <>
-    <GraveyardWorldEntry memories={memories} branches={ghosts} paused={paused} reduced={reduced}
-      onMemory={onMemory} onBranch={onSelect} />
+    {!embedded && <GraveyardWorldEntry memories={memories} branches={ghosts} paused={paused} reduced={reduced}
+      onMemory={onMemory} onBranch={onSelect} />}
     <section className="gate-panel graveyard-ledger" aria-label="Branch survey">
       <div className="survey-heading"><strong>Branch survey</strong><span>{context(session)} · {repository.full_name}</span></div>
       {ritual && <p role="status" className="graveyard-source">Ritual source selected · <code>{ritual.name}</code></p>}

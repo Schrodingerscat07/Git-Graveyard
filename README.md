@@ -56,6 +56,6 @@ See TOOL_USAGE.md for visual asset provenance and STATUS.md for verification and
 
 ## Play the mansion
 
-Open the Entrance Hall, then choose Explore in first person. Hold WASD to move, drag or use arrow keys to look, and press E near a marked exhibit to open its room investigation. Touch users can hold the on-screen movement and look controls. Escape returns to the room page. The map offers direct navigation and remains available without WebGL. Uncheck No jump scares in Settings to enable the room-specific apparitions, including two encounters above eye level. Reduced motion suppresses those encounters.
+The manor opens in first person after the introduction. Hold WASD to move, drag or use arrow keys to look, and press E near a marked exhibit to open its investigation without leaving the camera. Touch users can hold the on-screen movement and look controls. Press M for the floor map, which shows your position and heading and labels the evidence in each room. The map provides direct evidence access when WebGL is unavailable. Doors swing open as you approach. Uncheck No jump scares in Settings to enable the room-specific apparitions, including two encounters above eye level. Reduced motion suppresses those encounters.
 
 The room geometry, procedural surface textures, webs and apparition meshes are original project code. The user-supplied overhead reference was used for pose direction only. The restoration demo is fictional. Live restoration checks PR records from the selected repository and treats inaccessible records as unknown.

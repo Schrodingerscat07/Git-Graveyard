@@ -119,3 +119,10 @@ Browser checks covered public and demo entry, an unavailable URL, and a 390 px w
 - Outstanding release checks include authenticated private-repository acceptance, a live PR transition from open to closed while a session is active, a full device and haunt-visibility sweep, a recorded walkthrough and public hosting.
 
 The final local production build, typecheck, and 24 tests passed. Browser verification rendered the final geometry and exercised the labeled restoration fixture. The follow-up live request reached GitHub's anonymous rate limit, so the prior successful live checks were not repeated in this build. Local preview: http://127.0.0.1:3003/.
+
+## First-person-only estate
+
+- All interior routes open the shared first-person mansion. The gate and cinematic introduction still provide repository selection. Evidence opens in contextual dialogs and closing the dialog restores camera control in the same location.
+- The floor map uses the actual collision layout and passage positions. Its arrow tracks camera position and heading, and its legend labels the repository evidence in every room. The map can mark a destination, and doubles as the room index when WebGL is unavailable.
+- Seven hinged doors animate on approach. Reduced-motion mode opens them without a swing. Room-specific apparitions move between encounter positions with randomized timing, including ceiling crawling and a textured specter. Hauntings pause during map use and investigation, and remain opt-in.
+- The production preview was checked with keyboard movement, a tracked map marker, all eight map entries, a 390 px layout, the labeled restoration sequence, and walking through the Clock Tower doorway to open its evidence in place.

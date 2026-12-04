@@ -1,6 +1,6 @@
 'use client';
 
-import { BookOpen, CircleHelp, DoorOpen, GitBranch, GitFork, KeyRound, Link2, LoaderCircle, Map, Settings, X } from 'lucide-react';
+import { BookOpen, CircleHelp, DoorOpen, GitBranch, GitFork, KeyRound, Link2, LoaderCircle, Settings, X } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { preload } from 'react-dom';
@@ -9,23 +9,21 @@ import { labels, parseRepository, sections, type CommitDetail, type Page, type R
 import { useRepository } from './repository-provider';
 import { measureHealth } from '@/lib/health';
 import { hallEchoes, type GhostEntity } from '@/lib/ghosts';
-import { GhostEvidence, HallSpecters } from './spectral-creature';
+import { GhostEvidence } from './spectral-creature';
 import { BranchEvidence, BranchGraveyard, type BranchSelection } from './branch-graveyard';
 import { BuriedMemories } from './buried-memories';
-import { DoorwayEncounter, encounterImage } from './doorway-encounter';
-import { GraveyardWorldEntry } from './graveyard-world-entry';
+import { encounterImage } from './doorway-encounter';
 import { demoMemories } from '@/lib/demo-memories';
 import type { Memory, MemoryScan } from '@/lib/memories';
 import { ContributorPortrait, HallObjects, HealthEvidence, syncLabel } from './hall-health';
-import { hallBackdrop, hallPath, findRoom, roomPath } from '@/lib/rooms';
+import { hallBackdrop, hallPath, findRoom, type RoomId } from '@/lib/rooms';
 import { Entrance, reducedMotionQuery } from './entrance';
-import { MansionBackdrop, MansionDoors, MansionMap } from './mansion-scene';
+import { MansionBackdrop } from './mansion-scene';
 import { useGateAmbience, usePreferences } from './preferences';
 type Session = { connected: boolean; configured: boolean; installUrl?: string };
 type AuthorizedItem = { id: number; title: string; url?: string; private?: boolean };
 type AccountPage = { items: AuthorizedItem[]; nextPage: number | null };
 const noMemories: Memory[] = [];
-const noBranches: BranchSelection[] = [];
 import { Dungeon } from './dungeon';
 import { Basement } from './basement';
 import { Library } from './library';
@@ -38,7 +36,7 @@ import { Observatory } from './observatory';
 import { MansionExplorer } from './mansion-explorer-entry';
 import { MergeRitual, type RitualResult } from './merge-ritual';
 
-type View = 'guide' | 'record' | 'picker' | 'about' | 'settings' | 'map' | 'health' | 'clock' | 'portrait' | 'ghost' | 'branch' | 'memories';
+type View = 'investigation' | 'guide' | 'record' | 'picker' | 'about' | 'settings' | 'health' | 'clock' | 'portrait' | 'ghost' | 'branch' | 'memories';
 
 async function read<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, options);
@@ -62,10 +60,8 @@ export function Landing() {
   const [portrait, setPortrait] = useState<RepoEntity | null>(null);
   const [ghost, setGhost] = useState<GhostEntity | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
-  const [exploring, setExploring] = useState(false);
+  const [investigation, setInvestigation] = useState<RoomId>();
   const [restoration, setRestoration] = useState<{ id: number; source: Source; resolved: string[] }>();
-  const explorerButton = useRef<HTMLButtonElement>(null);
-  function closeExplorer() { setExploring(false); requestAnimationFrame(() => explorerButton.current?.focus({ preventScroll: true })); }
   const pathname = usePathname();
   const router = useRouter();
   const room = pathname.startsWith('/mansion/') ? findRoom(pathname.split('/')[2]) : undefined;
@@ -79,15 +75,12 @@ export function Landing() {
   const [dialogError, setDialogError] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const hallHeading = useRef<HTMLHeadingElement>(null);
   const refocusGate = useRef(false);
   const arrive = useCallback(() => router.push(hallPath), [router]);
 
   useEffect(() => {
     dialog.current?.close();
     setEntrance(false);
-    setExploring(false);
-    if (room) hallHeading.current?.focus({ preventScroll: true });
     if (!room && refocusGate.current) {
       refocusGate.current = false;
       input.current?.focus();
@@ -294,74 +287,24 @@ export function Landing() {
 
   const dataMode = selected ? selected.source === 'demo' ? 'Demo' : 'Live' : 'No repository selected';
 
-  if (exploring && room) return <MansionExplorer startRoom={room.id} noScares={preferences.noScares} reduced={preferences.reducedMotion}
-    restored={!!selected && restoration?.id === selected.repository.id && restoration.source === selected.source && restoration.resolved.length > 0}
-    onLeave={closeExplorer} onInspect={id => {
-      if (id === room.id) closeExplorer();
-      else { setExploring(false); router.push(roomPath(id)); }
-    }} />;
-
   return <main className="landing" data-location={location} data-room={room?.id} data-reduced-motion={preferences.reducedMotion} data-reading={panelOpen}>
-    <MansionBackdrop room={room} entrance={location === 'intro'} scareEnabled={!preferences.noScares}
-      still={preferences.reducedMotion || panelOpen} health={health} />
-    <div className="screen-frame" aria-hidden="true"><i/><i/><i/><i/></div>
-    {location !== 'intro' && <header className="topbar">
+    {room ? <MansionExplorer startRoom={room.id} noScares={preferences.noScares} reduced={preferences.reducedMotion}
+      paused={panelOpen || busy} repository={selected ? dataMode + ' · ' + selected.repository.full_name : dataMode}
+      restored={!!selected && restoration?.id === selected.repository.id && restoration.source === selected.source && restoration.resolved.length > 0}
+      onSettings={() => open('settings')} onLeave={returnToGate} onInspect={id => { setInvestigation(id); open('investigation'); }} /> :
+      <MansionBackdrop entrance={location === 'intro'} scareEnabled={!preferences.noScares}
+        still={preferences.reducedMotion || panelOpen} health={health} />}
+    {!room && <div className="screen-frame" aria-hidden="true"><i/><i/><i/><i/></div>}
+    {location === 'gate' && <header className="topbar">
       <div className="crest" aria-label="Current location and repository">
-        <GitBranch size={16} aria-hidden="true" /><span>{room?.name ?? 'Manor Gate'}</span><span className="hud-mode">{dataMode}</span>
-        {selected && <span className="hud-repository" title={selected.repository.full_name}>{selected.repository.full_name}</span>}
+        <GitBranch size={16} aria-hidden="true" /><span>Manor Gate</span><span className="hud-mode">{dataMode}</span>
       </div>
       <div className="hud-actions">
-        {room && <button className="about" disabled={busy} onClick={() => open('map')}><Map size={16} /> Map</button>}
         <button className="about" disabled={busy} onClick={() => open('settings')}><Settings size={16} /> Settings</button>
         <button className="about" disabled={busy} onClick={() => open('about')}><CircleHelp size={16} /> About</button>
       </div>
     </header>}
     {location === 'intro' && <Entrance onFinish={arrive} gentle={preferences.noScares} />}
-    {room && !preferences.noScares && !preferences.reducedMotion &&
-      <DoorwayEncounter key={room.id} paused={busy || panelOpen} />}
-    {room?.id === 'hall' && <HallSpecters entities={hallEchoes(selected)} ambient={!preferences.noScares}
-      selected={ghost?.id} disabled={busy} paused={panelOpen} reduced={preferences.reducedMotion} onInspect={openGhost} />}
-    {room && <section className="threshold hall-threshold" aria-labelledby="hall-title">
-      <div className="ornament" aria-hidden="true"><span /><i /><span /></div>
-      <h1 id="hall-title" ref={hallHeading} tabIndex={-1}>{room.name}</h1>
-      {room.description && <p className="room-description">{room.description}</p>}
-      <div className="exploration-launch">
-        <button ref={explorerButton} className="primary" onClick={() => setExploring(true)}>Explore in first person</button>
-      </div>
-      {room.id === 'hall' && selected && health && <EstateProp kind="hall"
-        onSelect={id => { if (!busy) { if (id === 'portrait') openPortrait(); else open(id === 'clock' ? 'clock' : 'health'); } }} />}
-      {room.id === 'hall' && selected && health && <HallObjects session={selected} health={health} busy={busy}
-        openHealth={() => open('health')} openClock={() => open('clock')} openPortrait={openPortrait} />}
-      {room.id === 'graveyard' && selected && <BranchGraveyard key={selected.source + ':' + selected.repository.id}
-        session={selected} ritual={ritualSource} memories={memories} onMemory={openMemory}
-        paused={panelOpen || busy} reduced={preferences.reducedMotion} onSelect={selection => {
-          setBranchSelection(selection);
-          open('branch');
-        }} />}
-      {room.id === 'graveyard' && !selected && <GraveyardWorldEntry branches={noBranches} memories={noMemories}
-        paused={panelOpen || busy} reduced={preferences.reducedMotion} onMemory={openMemory} onBranch={() => {}} />}
-      {room.id === 'dungeon' && selected && <Dungeon key={selected.source + ':' + selected.repository.id} session={selected} />}
-      {room.id === 'basement' && selected && <Basement key={selected.source + ':' + selected.repository.id} session={selected} />}
-      {room.id === 'library' && selected && <Library key={selected.source + ':' + selected.repository.id} session={selected} busy={busy} inspect={sha => { open('record'); void inspectCommit(sha); }} load={page => void loadEntries(page, 'commits')} />}
-      {room.id === 'chapel' && <>
-        <Chapel still={preferences.reducedMotion || preferences.noScares || panelOpen}
-          simulation={simulation && simulation.repositoryId === selected?.repository.id ? simulation.result : undefined} />
-        {selected && <MergeRitual key={selected.source + ':' + selected.repository.id + ':' + ritualSource?.sha}
-          session={selected} source={ritualSource} report={result =>
-            setSimulation(result ? { repositoryId: selected.repository.id, result } : undefined)} />}
-      </>}
-      {room.id === 'clock-tower' && selected && <ClockTower key={selected.source + ':' + selected.repository.id} session={selected} />}
-      {room.id === 'observatory' && selected && <Observatory key={selected.source + ':' + selected.repository.id} session={selected} />}
-      {room.id === 'hall' && selected && <Restoration key={selected.source + ':' + selected.repository.id} session={selected}
-        onRestored={resolved => setRestoration({ id: selected.repository.id, source: selected.source, resolved })} />}
-      <MansionDoors room={room} />
-      <div className="hall-actions">
-        {room.id === 'graveyard' && selected && <button className="secondary" disabled={busy} onClick={() => openMemory()}><BookOpen size={18} aria-hidden="true" /> Buried memories</button>}
-        <button className="secondary" disabled={busy} onClick={() => open('guide')}>Estate guide</button>
-        {selected && <button className="primary" disabled={busy} onClick={() => open('record')}><BookOpen size={18} /> Investigate repository</button>}
-        <button className={selected ? 'secondary' : 'primary'} onClick={returnToGate}><DoorOpen size={18} /> {selected ? 'Return to gate' : 'Choose repository at gate'}</button>
-      </div>
-    </section>}
     {location === 'gate' && <section className="threshold" aria-labelledby="title">
       <div className="ornament" aria-hidden="true"><span /><i /><span /></div>
       <h1 id="title">Git<span>Graveyard</span></h1>
@@ -390,7 +333,43 @@ export function Landing() {
     <dialog ref={dialog} className="ledger" aria-labelledby="dialog-title"
       onClose={() => { setPanelOpen(false); setGhost(null); setBranchSelection(null); }} onCancel={event => { if (busy) event.preventDefault(); }}>
       <button className="close" aria-label="Close" disabled={busy} onClick={() => dialog.current?.close()}><X size={21} /></button>
-      {view === 'guide' && room && <EstateGuide room={room.id} session={selected ?? undefined} />}
+      {view === 'investigation' && investigation && <>
+        <h2 id="dialog-title">{findRoom(investigation)?.name}</h2>
+        {!selected && <p>Choose a repository at the gate to reveal its evidence.</p>}
+        {investigation === 'hall' && selected && health && <EstateProp kind="hall"
+          onSelect={id => { if (!busy) { if (id === 'portrait') openPortrait(); else open(id === 'clock' ? 'clock' : 'health'); } }} />}
+        {investigation === 'hall' && selected && health && <HallObjects session={selected} health={health} busy={busy}
+          openHealth={() => open('health')} openClock={() => open('clock')} openPortrait={openPortrait} />}
+        {investigation === 'graveyard' && selected && <BranchGraveyard key={selected.source + ':' + selected.repository.id}
+          session={selected} embedded ritual={ritualSource} memories={memories} onMemory={openMemory}
+          paused={panelOpen || busy} reduced={preferences.reducedMotion} onSelect={selection => {
+            setBranchSelection(selection);
+            open('branch');
+          }} />}
+        {investigation === 'dungeon' && selected && <Dungeon key={selected.source + ':' + selected.repository.id} session={selected} />}
+        {investigation === 'basement' && selected && <Basement key={selected.source + ':' + selected.repository.id} session={selected} />}
+        {investigation === 'library' && selected && <Library key={selected.source + ':' + selected.repository.id} session={selected} busy={busy} inspect={sha => { open('record'); void inspectCommit(sha); }} load={page => void loadEntries(page, 'commits')} />}
+        {investigation === 'chapel' && <>
+          <Chapel still={preferences.reducedMotion || preferences.noScares || panelOpen}
+            simulation={simulation && simulation.repositoryId === selected?.repository.id ? simulation.result : undefined} />
+          {selected && <MergeRitual key={selected.source + ':' + selected.repository.id + ':' + ritualSource?.sha}
+            session={selected} source={ritualSource} report={result =>
+              setSimulation(result ? { repositoryId: selected.repository.id, result } : undefined)} />}
+        </>}
+        {investigation === 'clock-tower' && selected && <ClockTower key={selected.source + ':' + selected.repository.id} session={selected} />}
+        {investigation === 'observatory' && selected && <Observatory key={selected.source + ':' + selected.repository.id} session={selected} />}
+        {investigation === 'hall' && selected && <Restoration key={selected.source + ':' + selected.repository.id} session={selected}
+          onRestored={resolved => setRestoration({ id: selected.repository.id, source: selected.source, resolved })} />}
+        {investigation === 'hall' && selected && hallEchoes(selected).map(entity =>
+          <button className="secondary" key={entity.id} onClick={() => openGhost(entity)}>Inspect echo · {entity.entry.title}</button>)}
+        <div className="dialog-actions">
+          {investigation === 'graveyard' && selected && <button className="secondary" onClick={() => openMemory()}>Buried memories</button>}
+          <button className="secondary" onClick={() => open('guide')}>Estate guide</button>
+          {selected && <button className="secondary" onClick={() => open('record')}>Repository record</button>}
+          {!selected && <button className="secondary" onClick={returnToGate}>Choose repository at gate</button>}
+        </div>
+      </>}
+      {view === 'guide' && room && <EstateGuide room={investigation ?? room.id} session={selected ?? undefined} />}
       {view === 'about' && <><h2 id="dialog-title">About GitGraveyard</h2><p>Choose a GitHub repository to see its branches, commits, contributors, open pull requests, and files. The demo uses a fictional repository.</p><p>The entrance opens into the hall, where you can investigate the selected repository.</p></>}
       {view === 'health' && selected && health && <HealthEvidence session={selected} health={health} />}
       {view === 'clock' && selected && <>
@@ -411,7 +390,6 @@ export function Landing() {
       {view === 'memories' && selected && <BuriedMemories
         key={selected.source + ':' + selected.repository.id + ':' + (sceneMemory?.id ?? 'index')}
         session={selected} initialMemory={sceneMemory} liveScan={memoryScan} onScan={setMemoryScan} />}
-      {view === 'map' && room && <MansionMap current={room.id} onTravel={() => dialog.current?.close()} />}
       {view === 'settings' && <>
         <h2 id="dialog-title">Settings</h2>
         <div className="settings-list">

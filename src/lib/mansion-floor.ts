@@ -45,3 +45,11 @@ export function canWalk(x: number, z: number) {
   return [-radius, radius].every(dx => [-radius, radius].every(dz => roomAt(x + dx, z + dz)));
 }
 
+
+export const passages: { room: RoomId; x: number; z: number; orientation: number }[] = [
+  { room: 'graveyard', x: 0, z: -13.5, orientation: 0 },
+  ...wings.flatMap(([west, east, z]) => [
+    { room: west, x: -4.5, z: z * tileSize, orientation: Math.PI / 2 },
+    { room: east, x: 4.5, z: z * tileSize, orientation: -Math.PI / 2 }
+  ])
+];

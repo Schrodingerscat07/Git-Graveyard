@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import * as T from 'three';
 import { canWalk, exhibits, roomAt } from '@/lib/mansion-floor';
-import { findRoom, roomPath, rooms, type RoomId } from '@/lib/rooms';
+import { findRoom, rooms, type RoomId } from '@/lib/rooms';
+import { ExplorerMap, type PlayerPosition } from './explorer-map';
 import { buildMansion } from './mansion-architecture';
 import { makeApparition } from './mansion-apparition';
 import { disposeScene } from './graveyard-geometry';
@@ -21,20 +21,30 @@ const touchControls: [Command, string, string][] = [
   ['left', 'Turn left', '↶'], ['right', 'Turn right', '↷'], ['up', 'Look up', '⌃'], ['down', 'Look down', '⌄']
 ];
 
-export function MansionExplorer({ startRoom, reduced, noScares, restored, onLeave, onInspect }: {
-  startRoom: RoomId; reduced: boolean; noScares: boolean; restored: boolean; onLeave: () => void; onInspect: (room: RoomId) => void;
+export function MansionExplorer({ startRoom, reduced, noScares, restored, paused, repository, onSettings, onLeave, onInspect }: {
+  startRoom: RoomId; reduced: boolean; noScares: boolean; restored: boolean; paused: boolean; repository: string; onSettings: () => void; onLeave: () => void; onInspect: (room: RoomId) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const commands = useRef<Controls | null>(null);
   const interaction = useRef<HTMLButtonElement>(null);
-  const callbacks = useRef({ noScares, reduced, onLeave, onInspect });
+  const callbacks = useRef({ noScares, reduced, paused, restored, onSettings, onInspect });
   const [location, setLocation] = useState(startRoom);
   const [near, setNear] = useState(false);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const [map, showMap] = useState(false);
 
-  useEffect(() => { callbacks.current = { noScares, reduced, onLeave, onInspect }; }, [noScares, reduced, onLeave, onInspect]);
+  const [position, setPosition] = useState<PlayerPosition>({ x: exhibits[startRoom][0], z: exhibits[startRoom][1] + 2.8, yaw: 0 });
+  const [destination, setDestination] = useState<RoomId>();
+  const mapVisible = useRef(false);
+  useEffect(() => { callbacks.current = { noScares, reduced, paused, restored, onSettings, onInspect }; },
+    [noScares, reduced, paused, restored, onSettings, onInspect]);
+  useEffect(() => { mapVisible.current = map; }, [map]);
+
+  function toggleMap() {
+    showMap(value => !value);
+    host.current?.focus({ preventScroll: true });
+  }
 
   useEffect(() => {
     const container = host.current;
@@ -57,7 +67,7 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, onLeav
     renderer.domElement.setAttribute('aria-hidden', 'true');
     container.append(renderer.domElement);
 
-    buildMansion(scene);
+    const doors = buildMansion(scene);
     scene.add(new T.HemisphereLight('#a9b8c3', '#301e15', 1.55));
     const lamp = new T.PointLight('#ffc083', 11.5, 11, 1.85);
     scene.add(lamp);
@@ -69,12 +79,24 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, onLeav
       ghost.visible = false;
       scene.add(ghost);
     }
+    const portraitTexture = new T.TextureLoader().load('/spectres/manor-ghost.webp');
+    portraitTexture.colorSpace = T.SRGBColorSpace;
+    const portraitMaterial = new T.MeshBasicMaterial({ map: portraitTexture, transparent: true, depthWrite: false, opacity: 0 });
+    const visitor = new T.Mesh(new T.PlaneGeometry(1.45, 2.42), portraitMaterial);
+    scene.add(visitor);
+    visitor.visible = false;
+    let hasVisitor = false;
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     let zone = startRoom;
     let inReach = false;
     const enteredAt = performance.now();
     let hauntAt = enteredAt + 4700 + Math.random() * 4800;
     let hauntUntil = 0;
+    let hauntStarted = 0;
+    const hauntOrigin = new T.Vector3();
+    const hauntTarget = new T.Vector3();
+    let lastMapUpdate = 0;
+    let wasPaused = false;
     let lastPlacement = -1;
     let yaw = 0;
     let pitch = 0;
@@ -98,7 +120,7 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, onLeav
     commands.current = { start: key => held.add(key), stop: key => held.delete(key) };
 
     function inspect() {
-      if (inReach) callbacks.current.onInspect(zone);
+      if (inReach && !mapVisible.current && !callbacks.current.paused) callbacks.current.onInspect(zone);
     }
     function keyDown(event: KeyboardEvent) {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target !== container) return;
@@ -109,7 +131,8 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, onLeav
         held.add(key);
       }
       if (event.code === 'KeyE' || event.code === 'Enter') { event.preventDefault(); inspect(); }
-      if (event.code === 'Escape') { event.preventDefault(); callbacks.current.onLeave(); }
+      if (event.code === 'KeyM') { event.preventDefault(); showMap(value => !value); }
+      if (event.code === 'Escape') { event.preventDefault(); if (mapVisible.current) showMap(false); else callbacks.current.onSettings(); }
     }
     function keyUp(event: KeyboardEvent) {
       const key = bindings[event.code];
@@ -169,7 +192,21 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, onLeav
       previous = now;
       if (document.hidden) return;
 
-      advance(dt, held);
+      const state = callbacks.current;
+      if (state.paused) held.clear();
+      if (wasPaused && !state.paused) container?.focus({ preventScroll: true });
+      wasPaused = state.paused;
+      if (!state.paused) advance(dt, held);
+
+      for (const door of doors) {
+        const distance = Math.hypot(camera.position.x - door.x, camera.position.z - door.z);
+        const goal = distance < 3.7 ? -Math.PI * .51 : 0;
+        door.leaf.rotation.y = state.reduced || motion.matches ? goal : T.MathUtils.damp(door.leaf.rotation.y, goal, 7, dt);
+      }
+      if (now - lastMapUpdate > 75 && mapVisible.current) {
+        setPosition({ x: camera.position.x, z: camera.position.z, yaw });
+        lastMapUpdate = now;
+      }
 
       const nextZone = roomAt(camera.position.x, camera.position.z) ?? zone;
       if (nextZone !== zone) {
@@ -185,11 +222,15 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, onLeav
       lamp.position.copy(camera.position);
       lamp.position.y += .28;
       roomGlow.position.set(x, 2.45, z);
-      roomGlow.intensity = zone === 'hall' && restored ? 44 : 25;
+      roomGlow.intensity = zone === 'hall' && state.restored ? 44 : 25;
       roomGlow.color.set(zone === 'graveyard' || zone === 'observatory' ? '#9eb9ce' : '#ffb571');
 
       const ghost = ghosts.get(zone)!;
-      const calm = callbacks.current.noScares || callbacks.current.reduced || motion.matches;
+      const calm = state.noScares || state.reduced || state.paused || motion.matches || mapVisible.current;
+      if (calm) {
+        hauntUntil = 0;
+        hauntAt = now + 3200 + Math.random() * 4900;
+      }
       if (!calm && now >= hauntAt) {
         const placement = (lastPlacement + 1 + Math.floor(Math.random() * 2) + 3) % 3;
         lastPlacement = placement;
@@ -205,10 +246,39 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, onLeav
           ghost.rotation.z = zone === 'clock-tower' ? Math.PI : side * .33;
         } else if (zone === 'observatory') ghost.position.y = 2.55;
         else if (zone === 'chapel') { ghost.position.y = .92; ghost.rotation.y = -Math.PI / 2; }
+        hauntOrigin.copy(ghost.position);
+        hauntTarget.copy(ghost.position);
+        hauntTarget.x = x - side * 1.7;
+        hauntTarget.z = z - offset * .71;
+        if (zone !== 'hall' && zone !== 'basement') {
+          const approach = Math.random() < .34 && roomAt(camera.position.x, camera.position.z) === zone &&
+            Math.hypot(camera.position.x - x, camera.position.z - z) < 3.9;
+          if (approach) {
+            hauntTarget.x = T.MathUtils.lerp(x, camera.position.x, .62);
+            hauntTarget.z = T.MathUtils.lerp(z, camera.position.z, .62);
+          }
+          ghost.rotation.y = Math.atan2(camera.position.x - ghost.position.x, camera.position.z - ghost.position.z);
+        }
+        hasVisitor = zone !== 'hall' && zone !== 'basement' && Math.random() < .46;
+        hauntStarted = now;
         hauntUntil = now + 3900 + Math.random() * 2800;
         hauntAt = hauntUntil + 12000 + Math.random() * 16000;
       }
-      ghost.visible = !calm && now < hauntUntil;
+      const active = !calm && now < hauntUntil;
+      ghost.visible = active && !hasVisitor;
+      visitor.visible = active && hasVisitor;
+      if (visitor.visible) {
+        const progress = T.MathUtils.smoothstep(now, hauntStarted, hauntUntil);
+        visitor.position.lerpVectors(hauntOrigin, hauntTarget, progress);
+        visitor.position.y = T.MathUtils.clamp(visitor.position.y, 1.28, 2.6);
+        visitor.lookAt(camera.position.x, visitor.position.y, camera.position.z);
+        portraitMaterial.opacity = Math.min(1, (now - hauntStarted) / 370, (hauntUntil - now) / 540) * .86;
+      }
+      if (ghost.visible) {
+        const progress = T.MathUtils.smoothstep(now, hauntStarted, hauntUntil);
+        ghost.position.lerpVectors(hauntOrigin, hauntTarget, progress);
+        ghost.position.y += Math.sin((now - hauntStarted) / 290) * .035;
+      }
       renderer.render(scene, camera);
     }
     frame = requestAnimationFrame(animate);
@@ -232,29 +302,31 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, onLeav
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [startRoom, restored]);
+  }, [startRoom]);
 
   const room = findRoom(location)!;
   return <section className="mansion-explorer" aria-label="First-person mansion exploration"
-    onKeyDown={event => { if (event.key === 'Escape' && event.target !== host.current) onLeave(); }}>
+    onKeyDown={event => { if (event.key === 'Escape' && map) showMap(false); }}>
     <div className="explorer-view" ref={host} tabIndex={0} aria-label="Mansion view. WASD to walk. Arrow keys to look. E to investigate." />
     {!ready && !failed && <p className="explorer-loading" role="status">Preparing the mansion…</p>}
     <header className="explorer-hud">
-      <div><span>GitGraveyard</span><h2 aria-live="polite">{room.name}</h2></div>
+      <div><span title={repository}>{repository}</span><h1 aria-live="polite">{room.name}</h1></div>
       <div className="explorer-actions">
-        <button className="secondary" onClick={() => showMap(!map)} aria-expanded={map || failed}>Room map</button>
-        <button className="secondary" onClick={onLeave}>Leave exploration</button>
+        <button className="secondary" onClick={toggleMap} aria-expanded={map || failed}>Room map</button>
+        <button className="secondary" onClick={onSettings}>Settings</button>
+        <button className="secondary" onClick={onLeave}>Return to gate</button>
       </div>
     </header>
     {failed && <p className="explorer-loading" role="status">3D is unavailable on this device. The room map still works.</p>}
-    {(failed || map) && <nav className="explorer-map" aria-label="Mansion room map">
-      {rooms.map(item => <Link key={item.id} href={roomPath(item.id)} onClick={onLeave} aria-current={item.id === location ? 'location' : undefined}>{item.name}</Link>)}
-    </nav>}
+    {(failed || map) && <ExplorerMap location={location} position={position} destination={destination} onSelect={id => {
+      if (failed) onInspect(id);
+      else { setDestination(id === destination ? undefined : id); host.current?.focus({ preventScroll: true }); }
+    }} />}
     {ready && !failed && <>
       <div className="explorer-reticle" aria-hidden="true" />
-      {near && <button className="primary explorer-inspect" onClick={() => onInspect(location)}>Investigate {room.name} · E</button>}
+      {near && !map && <button className="primary explorer-inspect" onClick={() => onInspect(location)}>Investigate {room.name} · E</button>}
       <footer className="explorer-controls">
-        <p>WASD to walk · Drag or use arrows to look · E to investigate</p>
+        <p>WASD to walk · Drag or use arrows to look · E to investigate · M for map</p>
         <div className="explorer-touch" aria-label="Movement controls">
           {touchControls.map(([key, label, icon]) => <button className="secondary" key={key} aria-label={label}
             onPointerDown={event => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); commands.current?.start(key); }}
@@ -267,4 +339,3 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, onLeav
     </>}
   </section>;
 }
-

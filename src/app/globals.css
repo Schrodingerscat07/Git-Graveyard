@@ -766,3 +766,30 @@ form label { display: block; margin-bottom: .55rem; color: #e1d0b3; font-weight:
   .explorer-actions { max-width: 11rem; }
   .explorer-actions button { padding: .35rem .55rem; font-size: .75rem; }
 }
+
+.landing:has(.mansion-explorer) { padding: 0; min-height: 100svh; }
+.explorer-hud { z-index: 2; }
+.explorer-hud > div:first-child { min-width: 0; }
+.explorer-hud h1 { margin: .18rem 0; font-size: clamp(1.2rem, 3.75vw, 2.45rem); letter-spacing: normal; }
+.explorer-hud span { display: block; max-width: min(48vw, 34rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: .78rem var(--body); }
+.explorer-hud button { white-space: nowrap; }
+.explorer-map { z-index: 3; width: min(420px, calc(100% - 1.5rem)); max-height: min(70dvh, 620px); inset: 5.4rem .75rem auto auto; padding: .65rem; overscroll-behavior: contain; }
+.explorer-map svg { display: block; width: 100%; height: clamp(10rem, 34dvh, 20rem); background: #100e0d; border: 1px solid #80643f80; }
+.explorer-map rect { stroke: #241e17; stroke-width: .045; }
+.map-tile { fill: #40392e; }
+.map-current { fill: #725631; }
+.map-destination { fill: #56665d; }
+.map-key { margin: .25rem 0; color: var(--muted); font-size: .78rem; }
+.map-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem .9rem; margin: 0; padding: 0 0 0 1.3rem; }
+.map-legend li::marker { color: var(--brass); }
+.map-legend button { width: 100%; min-height: 44px; display: grid; align-content: center; gap: .12rem; text-align: left; color: var(--parchment); background: #2a2118; border: 1px solid #604c33; padding: .35rem; }
+.map-legend button[aria-pressed="true"] { border-color: #aec9b8; background: #314339; }
+.map-legend small { color: var(--muted); font-size: .7rem; }
+.ledger .graveyard-ledger { width: 100%; margin: .5rem 0; }
+.ledger:has(.dungeon, .graveyard-ledger) { width: min(48rem, calc(100% - 1.25rem)); }
+.ledger .spectral-form, .ledger .ghost-model-fallback { display: block; max-height: min(53svh, 26rem); max-width: 100%; width: auto; height: auto; margin-inline: auto; object-fit: contain; }
+@media (max-width: 480px) {
+  .explorer-hud h1 { font-size: clamp(1rem, 5vw, 1.35rem); }
+  .explorer-actions { max-width: 10rem; }
+  .explorer-inspect { width: max-content; max-width: calc(100% - 2rem); bottom: 8.4rem; }
+}
