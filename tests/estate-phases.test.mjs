@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cellActivity } from '../src/lib/dungeon.ts';
 import { lockedPackages } from '../src/lib/lockfile.ts';
+import { queryOsvAdvisories } from '../src/lib/osv.ts';
 import { resolveModule, reverseReach } from '../src/lib/module-graph.ts';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
@@ -24,6 +25,37 @@ test('lockfile scanner identifies exact scoped and nested versions and reports u
     'node_modules/another/node_modules/@scan/tools': { version: '1.2.3' },
     'node_modules/local': { version: '1.0.0', link: true }
   } }), { packages: [{ name: '@scan/tools', version: '1.2.3' }], partial: true });
+});
+
+test('OSV requests continuation pages only for packages with more results', async () => {
+  const packages = [{ name: 'alpha', version: '1.0.0' }, { name: 'beta', version: '2.0.0' }];
+  const calls = [];
+  const pages = [
+    { results: [{ vulns: [{ id: 'OSV-1' }], next_page_token: 'alpha-page-2' }, {}] },
+    { results: [{ vulns: [{ id: 'OSV-1' }, { id: 'OSV-2' }] }] }
+  ];
+  const result = await queryOsvAdvisories(packages, AbortSignal.timeout(1000), async (_, options) => {
+    calls.push(JSON.parse(options.body).queries);
+    return Response.json(pages.shift());
+  });
+
+  assert.deepEqual(calls[1], [{ package: { ecosystem: 'npm', name: 'alpha' },
+    version: '1.0.0', page_token: 'alpha-page-2' }]);
+  assert.deepEqual(result.map(item => [item.advisories, item.advisoriesPartial]), [
+    [[{ id: 'OSV-1' }, { id: 'OSV-2' }], false], [[], false]
+  ]);
+});
+
+test('OSV keeps verified advisories and marks unfinished packages after a failed page', async () => {
+  const packages = [{ name: 'alpha', version: '1.0.0' }, { name: 'beta', version: '2.0.0' }];
+  const pages = [Response.json({ results: [
+    { vulns: [{ id: 'OSV-1' }], next_page_token: 'next-alpha' }, { next_page_token: 'next-beta' }
+  ] }), new Response(null, { status: 502 })];
+  const result = await queryOsvAdvisories(packages, AbortSignal.timeout(1000), async () => pages.shift());
+
+  assert.deepEqual(result.map(item => [item.advisories, item.advisoriesPartial]), [
+    [[{ id: 'OSV-1' }], true], [null, true]
+  ]);
 });
 
 test('module resolver confines paths to the repository and handles reverse cycles', () => {

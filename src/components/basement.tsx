@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import type { RepoSession } from '@/lib/repository';
 
 const ArtifactWorld = dynamic(() => import('./artifact-world').then(item => item.ArtifactWorld), { ssr: false });
-type Artifact = { name: string; version: string; advisories: { id: string }[] | null };
+type Artifact = { name: string; version: string; advisories: { id: string }[] | null; advisoriesPartial?: boolean };
 type Result = { artifacts?: Artifact[]; partial?: boolean; message?: string; error?: string };
 const fixture: Result = { artifacts: [{ name: 'estate-ledger', version: '1.0.0', advisories: null }] };
 
@@ -52,7 +52,7 @@ export function Basement({ session }: { session: RepoSession }) {
           aria-controls={artifact ? evidenceId : undefined} onClick={() => choose(index === selected ? undefined : index)}>
           {(index === selected || (selected === undefined && index === 0)) &&
             <ArtifactWorld open={index === selected} affected={!!item.advisories?.length} />}
-          <span className="dungeon-plaque">{item.name}<small>{item.version} · {item.advisories === null ? 'Unknown' : item.advisories.length ? 'Advisory found' : 'No OSV match'}</small></span>
+          <span className="dungeon-plaque">{item.name}<small>{item.version} · {item.advisories === null ? 'Unknown' : item.advisories.length ? 'Advisory found' : 'No OSV match'}{item.advisoriesPartial && item.advisories?.length ? ' · Partial results' : ''}</small></span>
         </button>)}
       </div>
       <details><summary>Package index</summary><ul className="entries">{data.artifacts.map((item, index) =>
@@ -60,6 +60,7 @@ export function Basement({ session }: { session: RepoSession }) {
     </>}
     {artifact && <article id={evidenceId} className="dungeon-evidence" aria-label="Dependency evidence">
       <h2>{artifact.name} <code>{artifact.version}</code></h2>
+      {artifact.advisoriesPartial && <p>OSV results are incomplete for this version. Scan again to retry.</p>}
       {artifact.advisories === null ? <p>Advisory status unknown.</p> : artifact.advisories.length === 0 ?
         <p>OSV returned no advisory match for this exact version.</p> : <ul className="entries">{artifact.advisories.map(item =>
           <li key={item.id}><a href={'https://osv.dev/vulnerability/' + encodeURIComponent(item.id)} target="_blank" rel="noreferrer">{item.id} · OSV advisory and fix information</a></li>)}</ul>}

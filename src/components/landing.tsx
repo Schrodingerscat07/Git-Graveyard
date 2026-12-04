@@ -324,7 +324,7 @@ export function Landing() {
         </form>
         <div className="divider" aria-hidden="true"><span/>or<span/></div>
         <div className="alternatives">
-          <button className="secondary" onClick={connect} disabled={busy}><GitFork size={18} /> {session?.connected ? 'Choose GitHub repository' : 'Connect GitHub'}</button>
+          {session?.configured && <button className="secondary" onClick={connect} disabled={busy}><GitFork size={18} /> {session.connected ? 'Choose GitHub repository' : 'Connect GitHub'}</button>}
           <button className="secondary" disabled={busy} onClick={() => beginEntrance(demo)}><BookOpen size={18} /> Explore demo repository</button>
         </div>
         {message && <p className="notice" role="alert">{message}</p>}

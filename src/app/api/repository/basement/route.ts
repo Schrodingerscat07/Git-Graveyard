@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { failure, github, GitHubError, githubRepository, privateJson } from '@/lib/github';
 import { sessionToken } from '@/lib/session';
 import { lockedPackages } from '@/lib/lockfile';
+import { queryOsvAdvisories } from '@/lib/osv';
 
 export async function GET(request: NextRequest) {
   try {
@@ -24,25 +25,10 @@ export async function GET(request: NextRequest) {
     catch { return privateJson({ message: 'The npm lockfile could not be parsed.' }); }
     const scan = lockedPackages(lock);
     if (!scan) return privateJson({ message: 'This npm lockfile format is unsupported.' });
-    if (!scan.packages.length) return privateJson({ artifacts: [], partial: scan.partial });
-    let advisories: ({ id: string }[] | null)[] = scan.packages.map(() => null);
-    try {
-      const response = await fetch('https://api.osv.dev/v1/querybatch', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
-        redirect: 'error', signal: AbortSignal.timeout(9000),
-        body: JSON.stringify({ queries: scan.packages.map(pkg => ({
-          package: { ecosystem: 'npm', name: pkg.name }, version: pkg.version
-        })) })
-      });
-      if (response.ok) {
-        const result = await response.json() as { results?: { vulns?: { id: string }[]; next_page_token?: string }[] };
-        if (result.results?.length === advisories.length) advisories = result.results.map(item =>
-          item && (!item.vulns || Array.isArray(item.vulns)) ? (item.vulns ?? []).filter(vuln => typeof vuln.id === 'string') : null);
-      }
-    } catch {
-      // An unreachable advisory source leaves the result unknown.
-    }
-    return privateJson({ partial: scan.partial, artifacts: scan.packages.map((pkg, index) => ({ ...pkg, advisories: advisories[index] })) });
+    const artifacts = await queryOsvAdvisories(
+      scan.packages, AbortSignal.any([request.signal, AbortSignal.timeout(9000)])
+    );
+    return privateJson({ partial: scan.partial, artifacts });
   } catch (error) {
     return failure(error);
   }

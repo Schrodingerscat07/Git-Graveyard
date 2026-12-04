@@ -1,5 +1,12 @@
 # Stage status
 
+## 2026-12-05 · Submission fixes
+
+- Added the ISC license declared in the package manifest and updated the README to describe the current entrance flow. Labeled the earlier Kiro onboarding note as historical.
+- Hid the GitHub connection control on deployments without a configured GitHub App. Verified the gate and demo entry in a local browser with both configured and unconfigured session responses.
+- Added bounded OSV pagination and a visible incomplete-result state. Regression tests cover continuation pages, duplicate advisory IDs, and a failed continuation.
+- Production build, type-check, and all 28 tests passed. The hosted demo loaded during review. Live repository lookups on Render require a server-side read-only GitHub token for a higher quota.
+
 ## Stage 01 · Landing and GitHub connectivity
 
 **Complete — 2026-12-04 (Asia/Calcutta)**
