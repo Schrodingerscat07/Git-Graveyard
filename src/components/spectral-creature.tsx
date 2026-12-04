@@ -1,6 +1,8 @@
 'use client';
 
-import { useId, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { apparitionLane } from '@/lib/haunting';
+import { GhostModelToggle } from './ghost-model-toggle';
 import { labels } from '@/lib/repository';
 import { hallAmbientCount, maxVisibleSpecters, type GhostEntity } from '@/lib/ghosts';
 
@@ -10,24 +12,7 @@ type CreatureProps = { id: string; slot: number } & (
 );
 
 function SpectralForm() {
-  const id = useId();
-  return <svg className="spectral-form" viewBox="0 0 112 184" fill="none" aria-hidden="true" focusable="false">
-    <defs>
-      <linearGradient id={id + '-cloth'} x1="48" y1="14" x2="70" y2="176" gradientUnits="userSpaceOnUse">
-        <stop stopColor="#f2f4eb" stopOpacity=".86" />
-        <stop offset=".41" stopColor="#d8e2e0" stopOpacity=".52" />
-        <stop offset=".74" stopColor="#abbfca" stopOpacity=".22" />
-        <stop offset="1" stopColor="#adbfc8" stopOpacity="0" />
-      </linearGradient>
-      <linearGradient id={id + '-fold'} x1="43" y1="42" x2="69" y2="165" gradientUnits="userSpaceOnUse">
-        <stop stopColor="#2e3f46" stopOpacity=".63" />
-        <stop offset="1" stopColor="#354550" stopOpacity="0" />
-      </linearGradient>
-    </defs>
-    <path fill={'url(#' + id + '-cloth)'} d="M52 11c10-2 19 6 21 20l-1 13 13 14c6 7 6 20 9 30l13 36-15-10 4 29-16-12 9 33-14-8-2 26-15-18-13 13 2-26-15 18-5-33-13 11 7-29L5 130l12-28 6-31c3-12 7-20 19-26-5-9-4-20 0-27 3-4 6-6 10-7Z" />
-    <path fill={'url(#' + id + '-fold)'} d="M45 38c0-11 4-19 12-19 7 0 13 10 12 16-2 9-7 11-5 17l10 9 9 93-27-88-14 86 1-62-17 34 10-51 14-21c3-6-4-8-5-14Z" />
-    <path d="M37 57c-5 9-8 22-10 39m44-40 9 30m-27-21-9 66m17-47 12 53" stroke="#e8f0e9" strokeOpacity=".3" strokeLinecap="round" />
-  </svg>;
+  return <img className="spectral-form" src="/spectres/manor-ghost.webp" alt="" aria-hidden="true" draggable={false} />;
 }
 
 export function SpectralCreature(props: CreatureProps) {
@@ -46,13 +31,32 @@ export function SpectralCreature(props: CreatureProps) {
   </button>;
 }
 
-export function HallSpecters({ entities, ambient, selected, disabled, onInspect }: {
-  entities: GhostEntity[]; ambient: boolean; selected?: string; disabled: boolean;
+export function HallSpecters({ entities, ambient, selected, disabled, paused, reduced, onInspect }: {
+  entities: GhostEntity[]; ambient: boolean; selected?: string; disabled: boolean; paused: boolean; reduced: boolean;
   onInspect: (entity: GhostEntity) => void;
 }) {
+  const layer = useRef<HTMLDivElement>(null);
+  const [lane, setLane] = useState(1);
+  useEffect(() => {
+    if (paused || reduced) return;
+    const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let timer: number | undefined;
+    function schedule() {
+      timer = window.setTimeout(() => {
+        if (!document.hidden && !systemMotion.matches && !layer.current?.matches(':focus-within, :has(button:hover)')) {
+          setLane(previous => apparitionLane(previous, 3));
+        }
+        schedule();
+      }, 6500 + Math.random() * 11500);
+    }
+    if (!systemMotion.matches) setLane(apparitionLane(-1, 3));
+    schedule();
+    return () => window.clearTimeout(timer);
+  }, [paused, reduced]);
+
   if (!entities.length && !ambient) return null;
   const ambientCount = ambient ? hallAmbientCount : 0;
-  return <div className="hall-specters">
+  return <div className="hall-specters" ref={layer} data-hall-lane={lane}>
     {ambient && ['stairs', 'gallery'].map((name, slot) => (
       <SpectralCreature key={name} id={'hall:ambient:' + name} variant="ambient" slot={slot} />
     ))}
@@ -75,5 +79,6 @@ export function GhostEvidence({ entity, context, onCommit, busy }: {
     {entity.section === 'commits' && /^[a-f0-9]{40}$/i.test(entry.key) && <p><code>{entry.key}</code></p>}
     {onCommit && <button className="secondary" disabled={busy} onClick={onCommit}>Open commit details</button>}
     {entry.url && <p><a href={entry.url} target="_blank" rel="noreferrer">Open on GitHub</a></p>}
+    <GhostModelToggle />
   </>;
 }

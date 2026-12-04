@@ -39,3 +39,26 @@ Create an original photorealistic 16:9 environment plate for GitGraveyard’s Vi
 
 - Codex reviewed the three Stage 06 references and reused the mansion scene, SVG ghosts and investigation panel. No image generation or Kiro runtime was used.
 - Live comparison matched GitHub's REST API. Desktop and mobile checks covered inspection, demo, threshold and source selection. Anonymous quota limited the large live repository to one page, and a focused fixture verified successful page merging. Ten tests, build and typecheck passed.
+
+## Stage 07 · Haunted tombstones
+
+- Codex reviewed the three Stage 07 references and built original CSS tombstones in the existing investigation panel. No generated images or Kiro runtime were used.
+- Verified both fictional tombstones, keyboard focus restoration and desktop/mobile layouts. Confirmed the known README.md deletion's full SHA from its public GitHub patch. The local live scan returned 429, and a focused test covered the known deletion record. Fourteen tests, the production build and typecheck passed.
+
+## Post–Stage 07 · Graveyard and ghost refinement
+
+- Used built-in ImageGen with the user’s ghost and doorway references and the project’s mansion-gate artwork. Encoded runtime stills as WebP. Built the rotatable GLB relief in scripts/build-ghost-model.mjs and verified it in the browser.
+- Public artwork files are public/branch-graveyard.webp, public/spectres/manor-ghost.webp, public/spectres/manor-ghost.glb, and public/spectres/doorway-encounter.webp. The input references remain local. No Kiro runtime was used.
+
+### Graveyard artwork prompt
+Create an original photorealistic wide cinematic Victorian graveyard exterior for the same GitGraveyard estate as the mansion reference. Eye-level looking across crooked moss-covered gravestones, wet uneven cobblestones and wrought iron fencing, mansion gables partly visible in the background behind a low drifting pall of fog. Warm amber lanterns tucked at edges, moonlit blue grey stones, overgrown ivy, black bare trees, carved stone, no people or ghosts. Stage the foreground graves strongly at left and right, leave an understated open center and dark lower region for a compact overlay; immersive premium live-action horror, landscape 16:9, no lettering, UI, watermarks or cartoon style.
+
+### Ghost artwork prompt
+Create a high-detail photorealistic game character cutout of the supplied fictional Victorian ghost, same visible signature features: full-length straight-on floating woman, ashen blue-grey skin, tiny luminous amber eyes, long black loose hair spread outward in individual ribbons, long worn ivory lace nightdress with dark red ribbon tie and frayed layered skirt, bare hands relaxed at sides. Pale cool front light and restrained muted crimson edge light. Entire head, hair, arms and hem in frame, central standing pose, tall portrait, clean transparent alpha around character and hair with no corridor, no ground, no surface under or behind her, no typography. Real hair, fabric and anatomy, cinematic survival horror game rendering, keep frayed hem legible.
+
+### Doorway encounter artwork prompt
+Create original photorealistic wide cinematic jump scare frame inspired by the reference. A gaunt ghost with a single wet pale eye, long dark hair rim-lit silver by cold light from behind and an elongated weathered hand with dark pointed nails curls around a rough dark Victorian walnut doorway. Use an original slightly oblique camera angle, door dividing frame slightly left of center, ghost face near the vertical center and near lens, unsettling realistic skin, subdued fog and textured dark wall. Strong shadow detail, cold spectral rim, absolutely no gore, text, watermark, or graphic overlays.
+
+## Walkable mansion materials
+
+Architecture, webs, investigator plinths, and the new apparition meshes and procedural textures were built in project code using Three.js. The supplied watermarked overhead image informed the ceiling apparition's posing and was not copied into the runtime assets.

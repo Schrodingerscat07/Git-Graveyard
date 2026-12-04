@@ -1,14 +1,16 @@
 # GitGraveyard permanent build rules
-- Next.js + TypeScript, CSS/DOM/SVG 2.5D, Node backend. One shared scene, entity panel and repo session. No full 3D game engine or paid runtime API required.
+- Next.js + TypeScript and Node backend. Use shared scene, evidence panel and repo session. For playable rooms, use 3D meshes with accessible controls and graceful non-WebGL fallback. No paid runtime API required.
 - Aesthetic: Victorian walnut, brass, amber candles, marble, pale spectral mist; realistic image backgrounds, minimal readable overlays.
 - Read-only public GitHub by default. Actions link to GitHub. Server secrets only; fixed trusted hosts, bounded requests, cache, no execution of repository code.
 - Separate live, demo, historical and simulation modes. Unknown is not zero. Confirmed Git conflicts are not semantic predictions.
 - Accessibility: keyboard navigation, reduced motion, no rapid flashing, mute, skip.
 - Use licensed production assets; supplied image/trailer frames are reference only unless rights verified.
 - Track genuine tool usage only. Kiro-compatible documentation is not proof of Kiro use.
-- Commit and push each completed stage separately to origin/koushik after verification and updating STATUS.md.
+- Update STATUS.md after verifying each stage. Commit or push only when the user explicitly requests the action.
 - Stop at stage boundaries. Keep tests targeted; reserve quota for integration.
-- Follow [UI_UX.md](UI_UX.md) in every stage. Read the active stage prompt and STATUS.md before editing.
+- Follow [UI_UX.md](UI_UX.md) and the [phase plan](START_HERE.md). Read the active stage prompt and STATUS.md before editing.
+- Use 3D, world-anchored objects as the primary way to access repository features. Reuse camera, hotspot, object index and evidence controls. Use readable HTML for precise evidence and equivalent non-WebGL access.
+- Retrofits are planned work. Preserve verified functionality and begin implementation only when the user requests it.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

@@ -65,6 +65,57 @@
 - Live nodejs/node returned the first 15 branches. Anonymous rate limiting blocked the second page. The UI retained the first page, surfaced unknown dates and offered a retry. Successful page merging and deduplication were verified using a controlled fixture. Further timestamp batches stop when GitHub reports a rate limit.
 - Ten focused tests, TypeScript and the production build passed. Large repositories are bounded by the existing branch page cap and the API quota.
 
-## Stages 07–16
+## Stage 07 · Haunted tombstones
 
-Not started. See START_HERE.md for sequence and the individual stage prompts.
+**Complete**
+
+- Added Buried memories to the Branch Graveyard. Every tombstone opens a spectral memory with the removed path, commit SHA, author, date, and subject. Live evidence links to the GitHub diff and, when available, the file in the parent commit. Feature purpose and removal reason require documentation from the source history.
+- The on-demand scan uses only GitHub file records explicitly marked removed. It examines up to eight default-branch commits and the first 30 changed-file records per commit, with at most three commit detail requests at once. It shows coverage, stops further requests on a rate limit, and caps the visible index at 24 distinct file-and-commit records.
+- Verified both fictional tombstones in the browser, with keyboard activation and focus restoration. Inspected the desktop tombstone list at 1440 × 900 and the mobile evidence panel at 390 × 844. Existing Branch Graveyard navigation and survey remained accessible.
+- Confirmed the public README.md deletion at 48ef8aecbfb111aa0125aa5c01c4fd8f6dcc546e against GitHub’s patch and verified the resulting path and SHA in a focused test. The local route rejected invalid URLs with 400. The live scan returned 429 under the current anonymous quota, so successful live rendering was not verified in the browser.
+- Fourteen focused tests, TypeScript and the production build passed. No commit or push was requested for this stage.
+
+## Post–Stage 07 · Graveyard and ghost refinement
+
+- Replaced the Graveyard’s cropped gate background with original photorealistic cemetery artwork. The survey stays compact by default, with threshold and grouped records in a disclosure. Missing dates remain unknown, and retry respects GitHub’s cooldown while retaining dates for unchanged branch tips.
+- Replaced the shared ghost silhouette with an original reference-led character cutout. The evidence panels offer a lazy WebGL inspection of the textured GLB relief, with drag, keyboard-accessible rotation buttons, and a still-image fallback. The front follows the supplied visible features. The relief approximates depth from a single view.
+- Added the separate doorway encounter to the Graveyard. It is silent, explicitly triggered, disabled by the scare and motion preferences, and suppressed during investigation panels. The planned guide and wider encounter system remain in Stage 15.
+- Inspected the revised desktop and mobile scenes in the browser, rotated the GLB with the keyboard, verified the encounter and settings guards, and ran 15 tests, typecheck, and the production build. Artwork prompts and provenance are in TOOL_USAGE.md.
+
+## Post–Stage 07 · Playable Graveyard and variable encounters
+
+- Built a playable WebGL Graveyard over the cinematic backdrop. Ground, path, fences, trees, lanterns, graves, coffins and opening lids use scene geometry. Pointer raycasting and projected buttons interact with the objects in place. Walk and look controls, keyboard-accessible object buttons, and a non-WebGL object index are available.
+- Each demo coffin opens its own existing spectral memory. A live repository opens the archive coffin to scan before the room displays its evidence-backed coffins. Branch echoes traverse randomly chosen 3D positions without changing their evidence identity. Hall echoes vary their placement in the existing scene.
+- Used the supplied doorway image in the opening sequence. Opt-in encounters occur at variable intervals and change framing between appearances. Motion preferences, open panels, hidden pages and Escape suppress or dismiss the surprise.
+- Verified desktop and mobile scenes, camera projection and walk/look controls, pointer and keyboard coffin activation, distinct evidence, and a live timed encounter and ghost relocation. Added tests for interval bounds and avoiding consecutive repeats. The other rooms retain their existing layered scenes; the playable geometry in this pass is the Graveyard.
+- Work remains local, with the user’s explicit-commit rule preserved.
+
+## Planning revision · 3D mansion across all phases
+
+The 16-stage roadmap and shared UI requirements were revised for world-space rooms, interactive props, consistent controls and accessible evidence. Stages 01–05 have planned 3D retrofits. Stages 06–07 retain the playable Graveyard and have remaining polish checks. Stages 08–16 follow the updated briefs. This entry records a documentation update and does not change any implementation or verification status.
+
+## Stages 08–16 · Implementation and release checks
+
+- **08 Dungeon** — Paginated live PR cells and lazy review, check, and merge evidence. Verified open PR #37 in octocat/Hello-World and the demo cell with keyboard activation. Confirmed conflicts add chains. The corridor still uses grouped horizontal navigation.
+- **09 Basement** — Exact npm versions, bounded OSV lookups, 3D lockboxes, and advisory links. Verified real version results in microsoft/TypeScript and the missing-lockfile state in Hello-World. A known-positive browser fixture and in-room fix details remain open.
+- **10 Library** — Paged shelves, selectable 3D books, keyboard controls, and bounded GitHub patches. Verified the live commit dialog and fixed mobile shelf overflow. Search covers loaded SHA, author, and message title. File search and walkable shelves remain open.
+- **11 Chapel** — The 3D guardian can reposition outside the camera frustum. Verified native look controls and the fixture plaque. Occlusion checks and expanded motion QA remain open.
+- **12 Merge ritual** — Isolated Git compares immutable source and target SHAs and binds conflict paths to Chapel evidence. Verified a clean live simulation, rejected malformed inputs, and reproduced a local Git conflict without changing fixture refs or worktree. Conflict diff UI and private-repository runtime QA remain open.
+- **13 Observatory** — Bounded static relative module scan, selectable 3D graph, and accessible reverse-dependency evidence. Verified populated TypeScript results and an empty supported-source result. The parser covers a subset of literal import statements.
+- **14 Clock Tower** — 3D dial, SHA selection, historical file-path comparisons, and return to present. Verified a live historical comparison and exit. Other historical repo metrics remain unknown.
+- **15 Estate guide** — Room instructions, modeled guide, and source links, alongside the existing opt-in random doorway encounters. Verified opening and closing the guide. Wider encounter coverage remains open.
+- **16 Restoration** — Fresh verification of up to six baseline open PRs, before/after evidence, and a lantern that brightens for confirmed closure or merge. Verified the live still-open path. Verified-closure browser QA, broader entity matching, deployment, and a recorded walkthrough remain open.
+
+The Entrance Hall has selectable 3D props and native controls. The exterior and some interiors retain layered backgrounds. This pass does not make every room freely walkable.
+
+Browser checks covered public and demo entry, an unavailable URL, and a 390 px width sweep of all eight room routes. The Library was the only route that overflowed in the sweep. A recheck confirmed the shelf now scrolls inside the viewport. The full private-repository, reduced-motion, and WebGL-fallback release matrix remains open. Changes are local.
+
+## First-person mansion and Stage 16 release audit
+
+- Added a shared walkable 3D map spanning eight areas around the Entrance Hall. WASD, arrow-look, drag and touch controls share the same camera. Physical investigation plinths and the room map link back to the existing repository evidence. Walking respects the wall grid and exhibit plinths. The route index remains available if WebGL fails.
+- Authored meshes and textures for walnut paneling, masonry, brass fittings, arches, chandeliers, shelves, crypt props, copper instruments and geometric webs. The attached stock reference inspired the overhead pose. No stock image was embedded. Hall and Basement apparitions cling overhead. Other rooms have distinct figures, orientations and positions. No-jump-scare and reduced-motion preferences suppress encounters.
+- The restoration demo exercises a labeled fictional closed/open/unknown sequence. The live result remains tied to the selected repository and lights the first-person hall only on verified GitHub closure or merge. The verified live still-open path remains covered by prior checks.
+- Desktop browser verification rendered the world, used WASD to reach Clock Tower from the Hall, and used E to open its room. Mobile checks showed eight map links and no viewport overflow at 390 px. The working preview is local.
+- Outstanding release checks include authenticated private-repository acceptance, a live PR transition from open to closed while a session is active, a full device and haunt-visibility sweep, a recorded walkthrough and public hosting.
+
+The final local production build, typecheck, and 24 tests passed. Browser verification rendered the final geometry and exercised the labeled restoration fixture. The follow-up live request reached GitHub's anonymous rate limit, so the prior successful live checks were not repeated in this build. Local preview: http://127.0.0.1:3003/.

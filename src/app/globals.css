@@ -18,7 +18,7 @@ button:disabled { cursor: wait; opacity: .62; }
 a { color: #edca8d; text-underline-offset: .25em; }
 :focus-visible { outline: 2px solid #f2cb89; outline-offset: 4px; }
 .landing {
-  min-height: 100svh; isolation: isolate; position: relative; display: grid; align-content: end;
+  min-height: 100svh; isolation: isolate; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: end;
   justify-items: center; padding: max(14rem, 38svh) 2rem 1.65rem;
 }
 .backdrop, .mansion, .veil, .fog { position: absolute; inset: 0; pointer-events: none; }
@@ -469,4 +469,300 @@ form label { display: block; margin-bottom: .55rem; color: #e1d0b3; font-weight:
   .landing:has(.graveyard-ledger) { padding-top: 15.5rem; }
   .landing:has(.graveyard-ledger) .hall-specters { height: 14rem; }
   .graveyard-ledger { padding: .9rem; }
+}
+
+/* Stage 07 · Buried memories */
+.tombstones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: .7rem;
+  padding: 0;
+  list-style: none;
+}
+.tombstone {
+  width: 100%;
+  height: 100%;
+  min-height: 8.25rem;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: .3rem;
+  padding: .95rem .55rem .65rem;
+  border: 1px solid #839092;
+  border-radius: 45% 45% .18rem .18rem / 29% 29% .18rem .18rem;
+  box-shadow: inset 0 0 0 3px #191d1bd9, inset 0 0 0 4px #86969238;
+  background: radial-gradient(ellipse at 45% 12%, #59645e80, transparent 76%), linear-gradient(160deg, #303a37, #202725);
+  color: var(--parchment);
+  overflow-wrap: anywhere;
+}
+.tombstone:hover, .tombstone:focus-visible { border-color: #d3e1d7; box-shadow: inset 0 0 0 3px #191d1bd9, 0 0 1rem #b6ded625; }
+.tombstone-engraving { color: #d1e1d6; font-size: 1.25rem; line-height: 1; }
+.tombstone small { color: #d0c8b5; font-family: ui-monospace, Consolas, monospace; }
+.memory-evidence { background: radial-gradient(ellipse at 40% 0, #c8eee610, transparent 67%); }
+.memory-evidence dt, .memory-evidence dd { overflow-wrap: anywhere; }
+
+/* Reference-led Graveyard and apparition treatment */
+.room-scenery[data-scenery="graveyard"] { display: none; }
+.landing[data-room="graveyard"] .veil {
+  background: linear-gradient(180deg, #08090b70, #0b0b0b05 35%, #0a09083d 58%, #090807de 95%),
+    radial-gradient(ellipse at 50% 37%, transparent 30%, #06060777 100%);
+}
+.landing[data-room="graveyard"] .fog { opacity: .3; --fog-peak: .43; }
+.landing[data-room="graveyard"] .hall-threshold { margin-bottom: clamp(.8rem, 4vh, 2rem); }
+.survey-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .25rem .8rem; }
+.survey-heading span { color: var(--muted); font-size: .86rem; overflow-wrap: anywhere; }
+.survey-records { margin: .52rem 0 .72rem; border-top: 1px solid var(--edge); }
+.survey-records > summary { cursor: pointer; padding: .55rem .2rem; min-height: 2.75rem; color: var(--brass); }
+.survey-records[open] > summary { margin-bottom: .28rem; }
+.survey-records .survey-toolbar { justify-content: flex-end; }
+.graveyard-ledger > .notice { margin-block: .32rem; }
+.spectral-form { aspect-ratio: 3 / 5; object-fit: contain; filter: drop-shadow(0 0 .5rem #bacdde47); }
+.specter-action { --specter-width: clamp(5rem, 10.3vw, 9.5rem); }
+.specter-action .specter-drift { opacity: .91; }
+.specter-label { border-color: #8c9c984f; background: #131711e8; }
+.specter-ambient .spectral-form { opacity: .66; }
+.ghost-model { margin-top: .75rem; }
+.ghost-model-viewport, .ghost-model-fallback {
+  display: block;
+  width: 100%;
+  height: clamp(250px, 43vh, 350px);
+  object-fit: contain;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 45%, #4b4449, #151312 68%);
+  border: 1px solid var(--edge);
+}
+.ghost-model-viewport[hidden] { display: none; }
+.ghost-model canvas { display: block; }
+.doorway-encounter {
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  pointer-events: none;
+  background: #090807 url('/spectres/doorway-encounter.webp') 52% 46% / cover no-repeat;
+  animation: doorway-encounter 1.15s both;
+}
+@keyframes doorway-encounter {
+  0% { opacity: 0; transform: scale(1.02); }
+  13% { opacity: .96; }
+  65% { opacity: .93; transform: scale(1.08); }
+  100% { opacity: 0; transform: scale(1.11); }
+}
+@media (max-width: 560px) {
+  .specter-action { --specter-width: clamp(3.55rem, 15vw, 4.8rem); }
+  .landing[data-room="graveyard"] .mansion-doors { margin-block: .55rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .doorway-encounter { display: none; }
+}
+
+.ledger:has(.ghost-model) .close {
+  position: sticky;
+  top: 0;
+  right: auto;
+  z-index: 3;
+  float: right;
+  margin: -.2rem -.25rem .25rem .5rem;
+}
+
+/* The Graveyard is a playable scene. World controls sit above the investigation HUD. */
+.landing[data-room="graveyard"] .topbar { z-index: 4; }
+.graveyard-world {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.graveyard-canvas, .graveyard-hotspots { position: absolute; inset: 0; }
+.graveyard-canvas { pointer-events: auto; touch-action: none; }
+.graveyard-canvas canvas { display: block; touch-action: none; }
+.graveyard-hotspots { pointer-events: none; }
+.world-hotspot {
+  position: absolute;
+  display: none;
+  transform: translate(-50%, -60%);
+  align-items: center;
+  gap: .4rem;
+  min-height: 44px;
+  padding: .28rem .54rem;
+  background: #171410e8;
+  border: 1px solid #b99a5e;
+  color: #f5e5c4;
+  font: 600 .8rem var(--body);
+  white-space: nowrap;
+  pointer-events: auto;
+  box-shadow: 0 .25rem 1rem #050403ab;
+}
+.graveyard-world[data-mode="ready"] .world-hotspot[data-in-view="true"] { display: inline-flex; }
+.world-hotspot:hover { background: #4b3623; }
+.world-hotspot[data-kind="ghost"] { border-color: #a4c0c4; color: #e2f1eb; background: #111c20e8; }
+.landing[data-room="graveyard"] .hall-threshold {
+  position: static;
+  width: min(100%, 55rem);
+  margin: 0;
+  pointer-events: none;
+}
+.landing[data-room="graveyard"] :is(.hall-threshold > .ornament, .room-description) { display: none; }
+.landing[data-room="graveyard"] .hall-threshold > h1 {
+  position: relative;
+  z-index: 2;
+  font-size: clamp(1.5rem, 4vw, 3.6rem);
+  text-align: center;
+  text-shadow: 0 2px 20px #000;
+}
+.landing[data-room="graveyard"] :is(.graveyard-ledger, .world-toolbar, .mansion-doors, .hall-actions) {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+}
+.landing[data-room="graveyard"] .graveyard-ledger {
+  padding: .64rem .85rem;
+  margin: .45rem auto;
+  background: #19150fee;
+}
+.landing[data-room="graveyard"] .survey-records { margin-bottom: 0; }
+.landing[data-room="graveyard"] .mansion-doors { margin: .42rem 0; }
+.landing[data-room="graveyard"] .hall-threshold .room-door { min-height: 44px; }
+.world-toolbar {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: .38rem;
+  margin: .42rem auto;
+  text-align: left;
+}
+.world-camera { display: inline-flex; align-items: center; gap: .24rem; }
+.world-camera button, .world-index > summary {
+  min-width: 44px;
+  min-height: 44px;
+  background: #201810ed;
+  color: #f1dfbd;
+  border: 1px solid #876c45;
+  cursor: pointer;
+}
+.world-camera button { display: inline-grid; place-items: center; }
+.world-index > summary { align-content: center; padding: .2rem .52rem; }
+.world-index { max-width: min(100%, 32rem); }
+.world-index[open] { background: #18140ff5; }
+.world-index ul { padding: .34rem .55rem; margin: 0; list-style: none; max-height: 9rem; overflow: auto; }
+.world-index li button { width: 100%; min-height: 44px; background: #251c12; color: #f2e7d3; border: 1px solid #60492e; text-align: left; overflow-wrap: anywhere; }
+.world-index li + li { margin-top: .3rem; }
+.memory-index-item { width: 100%; min-height: 44px; flex-direction: column; overflow-wrap: anywhere; word-break: break-word; }
+.intro-doorway {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: #080807 url('/spectres/doorway-encounter.webp') center 47% / cover no-repeat;
+  opacity: 0;
+  pointer-events: none;
+  animation: intro-doorway-reveal 10s ease both;
+}
+.entrance-title, .entrance-skip { position: relative; z-index: 2; }
+.entrance-skip { position: absolute; }
+@keyframes intro-doorway-reveal {
+  0%, 53%, 75%, 100% { opacity: 0; }
+  59%, 68% { opacity: .96; }
+}
+.doorway-encounter[data-lane="0"] { background-position: 26% 42%; }
+.doorway-encounter[data-lane="1"] { background-position: 51% 39%; }
+.doorway-encounter[data-lane="2"] { background-position: 76% 48%; }
+@media (min-width: 900px) {
+  .landing[data-room="graveyard"] .world-toolbar { position: fixed; bottom: 2.65rem; left: 2.5rem; max-width: 25vw; justify-content: flex-start; }
+}
+@media (max-width: 560px) {
+  .landing[data-room="graveyard"]:has(.graveyard-ledger) { padding-top: 52svh; }
+  .landing[data-room="graveyard"] .hall-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .landing[data-room="graveyard"] .hall-actions > :last-child { grid-column: 1 / -1; }
+  .landing[data-room="graveyard"] .survey-heading span { display: none; }
+  .world-hotspot span { font-size: .72rem; }
+}
+
+.intro-doorway[data-gentle="true"] { animation-name: intro-doorway-gentle; }
+@keyframes intro-doorway-gentle {
+  0%, 38%, 84%, 100% { opacity: 0; }
+  60%, 65% { opacity: .65; }
+}
+
+.hall-specters[data-hall-lane] .specter-action {
+  left: calc(19% + var(--specter-slot) * 62% + var(--hall-lane-x, 0%));
+  top: calc(47% + var(--hall-lane-y, 0%));
+  transition: left 2.8s ease, top 2.8s ease, opacity .28s ease;
+}
+.hall-specters[data-hall-lane="0"] { --hall-lane-x: -4%; --hall-lane-y: -9%; }
+.hall-specters[data-hall-lane="2"] { --hall-lane-x: 4%; --hall-lane-y: -4%; }
+.landing[data-reduced-motion="true"] .hall-specters[data-hall-lane] .specter-action { transition: none; }
+@media (max-width: 560px) {
+  .hall-specters[data-hall-lane] .specter-action { left: calc(24% + var(--specter-slot) * 52% + var(--hall-lane-x, 0%)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hall-specters[data-hall-lane] .specter-action { transition: none; }
+}
+
+@media (max-width: 560px) {
+  .landing[data-room="graveyard"] .hall-threshold > h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+.world-hotspot:focus-visible { outline: 2px solid #ffe5ad; outline-offset: 3px; }
+.dungeon { width: min(100%, 64rem); margin: 1rem auto; padding: clamp(.8rem, 2vw, 1.5rem); border: 1px solid #5d4931; background: #151310; text-align: start; }
+.dungeon-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.dungeon-controls p { margin: 0 auto 0 0; }
+.dungeon-hint { color: #c6b9a5; }
+.dungeon-corridor { display: flex; overflow-x: auto; gap: 1.2rem; padding: .8rem; background: #090908; perspective: 900px; }
+.dungeon-cell { position: relative; isolation: isolate; flex: 0 0 clamp(8.5rem, 25vw, 12rem); height: 14rem; overflow: hidden; padding: 0; border: 5px ridge #6b563c; border-radius: 44% 44% 0 0 / 20% 20% 0 0; color: #eddfc6; background: radial-gradient(ellipse at 50% 55%, #463c32, #11100e 70%); transform: rotateY(var(--cell-angle)); }
+.dungeon-cell:hover, .dungeon-cell:focus-visible, .dungeon-cell[aria-expanded="true"] { border-color: #bc9255; }
+.dungeon-bars { position: absolute; inset: 0; background: linear-gradient(transparent 26%, #393031 27%, #130f10 31%, transparent 32%, transparent 70%, #3a3430 71%, #181210 75%, transparent 76%), repeating-linear-gradient(90deg, transparent 0 14px, #1d1917 14px 17px, #53504a 17px 19px, #110e0d 19px 22px); }
+.dungeon-prisoner { position: absolute; inset: 21% 25% 4%; opacity: .5; background: radial-gradient(ellipse 22% 16% at 50% 19%, #9f9384 64%, transparent 72%), radial-gradient(ellipse 46% 46% at 50% 70%, #5f5650 68%, transparent 76%); }
+.dungeon-cell[data-activity="stale"] .dungeon-prisoner { opacity: .95; }
+.dungeon-plaque { position: absolute; inset: auto 12% 9%; display: grid; padding: .3rem; border: 1px solid #91805d; color: #f7e8c9; background: #221b14; }
+.dungeon details, .dungeon-evidence { margin-top: .8rem; }
+.dungeon-evidence { padding: 1rem; border: 1px solid #706043; overflow-wrap: anywhere; }
+.dungeon-world { position: absolute; inset: 0; pointer-events: none; } .dungeon-world canvas { display: block; } .dungeon-cell { transform: none; }
+.artifact-cell { border-radius: 0; border-width: 2px; } .artifact-cell .dungeon-plaque { overflow-wrap: anywhere; }
+.library-filter { display: grid; gap: .35rem; max-width: 28rem; margin: 1rem 0; }
+.library-filter input { border: 1px solid #80633d; padding: .6rem; color: #f4e4c8; background: #17120d; }
+.library-shelf { display: flex; align-items: end; gap: .55rem; overflow-x: auto; padding: .8rem; border-bottom: .55rem ridge #6b5235; background: #0e0b09; }
+.library-volume { display: grid; align-content: space-between; gap: .5rem; flex: 0 0 8rem; height: 10rem; padding: .6rem; color: #f3dfbc; background: #413025; border: 1px solid #aa8150; border-left: .6rem ridge #927250; box-shadow: inset -.35rem 0 #201813; text-align: left; overflow-wrap: anywhere; }
+.library-volume:nth-child(even) { height: 9.5rem; background: #3a2724; }
+.library-volume:focus-visible, .library-volume:hover { background: #61492f; }
+.library-volume span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.file-entries li:has(.commit-patch) { flex-wrap: wrap; } .commit-patch { min-width: 0; flex-basis: 100%; }
+.commit-patch pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.chapel-view { min-height: 14rem; height: clamp(14rem, 45vh, 29rem); margin-bottom: .8rem; background: #14120f; } .chapel-view canvas { display: block; }
+.ritual-stands { display: flex; flex-wrap: wrap; gap: 1rem; } .ritual-stands div { flex: 1 1 11rem; padding: 1rem; border: 1px solid #614a2d; background: #241b13; overflow-wrap: anywhere; } .ritual-stands dd { margin: .4rem 0 0; }
+.orrery { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; padding: 1rem; border: 1px solid #5e5038; background: #14151a; }
+.orrery-body { max-width: 100%; padding: .65rem .85rem; overflow-wrap: anywhere; border: 1px solid #977a47; color: #f1dfc1; background: #302422; }
+.orrery-body[aria-pressed="true"] { outline: 2px solid #dcb37d; }
+.restoration[data-restored="true"] { border-color: #b7914e; box-shadow: inset 0 0 2rem #9b6c2b33; }
+.estate-prop { position: relative; width: 100%; height: 10rem; overflow: hidden; } .estate-prop canvas { position: absolute; inset: 0; display: block; } .estate-prop-orrery { height: clamp(10rem, 36vh, 20rem); }
+.exploration-launch { margin: 1rem auto; position: relative; z-index: 2; }
+.mansion-explorer { position: fixed; inset: 0; z-index: 20; background: #151311; color: var(--parchment); }
+.explorer-view { position: absolute; inset: 0; touch-action: none; }
+.explorer-view canvas { display: block; }
+.explorer-view:focus-visible { outline-offset: -4px; }
+.explorer-hud { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: start; gap: .6rem; padding: clamp(.7rem, 2vw, 1.5rem); background: linear-gradient(#0c0b0ae8, #0c0b0a00); pointer-events: none; }
+.explorer-hud span { color: var(--brass); font: 600 .85rem var(--display); }
+.explorer-hud h2 { margin: .2rem 0; font: 600 clamp(1.15rem, 4vw, 2.2rem) var(--display); }
+.explorer-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: .4rem; pointer-events: auto; }
+.explorer-actions button { min-height: 44px; }
+.explorer-reticle { position: absolute; inset: 50% auto auto 50%; width: .45rem; aspect-ratio: 1; translate: -50% -50%; rotate: 45deg; border: 1px solid #e5c78e; pointer-events: none; filter: drop-shadow(0 0 3px #15100b); }
+.explorer-inspect { position: absolute; left: 50%; bottom: 10rem; transform: translateX(-50%); text-wrap: balance; }
+.explorer-controls { position: absolute; inset: auto 0 0; text-align: center; padding: .55rem .75rem; background: linear-gradient(transparent, #0d0a08ed); pointer-events: none; }
+.explorer-controls p { margin: .3rem 0; font-size: .82rem; }
+.explorer-touch { display: grid; grid-template-columns: repeat(8, minmax(2.75rem, auto)); gap: .25rem; justify-content: center; pointer-events: auto; }
+.explorer-touch button { padding: .35rem .5rem; min-height: 44px; justify-content: center; touch-action: none; }
+.explorer-map { position: absolute; inset: 6rem 1rem auto auto; max-width: calc(100% - 2rem); max-height: 50%; overflow: auto; display: grid; gap: .5rem; padding: 1rem; background: #18130fee; border: 1px solid var(--edge); }
+.explorer-loading { position: absolute; top: 40%; inset-inline: 0; text-align: center; padding: 1rem; pointer-events: none; }
+@media (max-width: 480px) {
+  .explorer-touch { grid-template-columns: repeat(4, minmax(2.75rem, 3.25rem)); }
+  .explorer-actions { max-width: 11rem; }
+  .explorer-actions button { padding: .35rem .55rem; font-size: .75rem; }
 }

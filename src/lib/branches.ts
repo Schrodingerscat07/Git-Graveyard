@@ -15,12 +15,18 @@ export type BranchSurvey = {
   nextPage: number | null;
   truncated?: boolean;
   activityWarning?: string;
+  activityRetryAt?: number;
   defaultBranch: string;
   asOf: string;
 };
 export function appendBranchSurvey(previous: BranchSurvey, next: BranchSurvey): BranchSurvey {
   const branches = new Map(previous.branches.map(branch => [branch.name, branch]));
-  for (const branch of next.branches) branches.set(branch.name, branch);
+  for (const branch of next.branches) {
+    const existing = branches.get(branch.name);
+    branches.set(branch.name, !branch.committedAt && existing?.headSha && existing.headSha === branch.headSha
+      ? { ...branch, committedAt: existing.committedAt }
+      : branch);
+  }
   return { ...next, branches: Array.from(branches.values()) };
 }
 

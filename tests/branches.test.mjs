@@ -35,3 +35,12 @@ test('merges successful survey pages and keeps duplicate branches out of the gro
   assert.equal(result.branches[1].committedAt, asOf);
   assert.equal(result.nextPage, null);
 });
+
+test('retains a known tip date during a throttled rescan only for the same SHA', () => {
+  const make = (sha, date) => ({ ...branch('feature', date), headSha: sha });
+  const previous = { branches: [make('first', asOf)], nextPage: 2, defaultBranch: 'main', asOf };
+  const partial = { ...previous, branches: [make('first', null)] };
+  assert.equal(appendBranchSurvey(previous, partial).branches[0].committedAt, asOf);
+  const moved = { ...partial, branches: [make('second', null)] };
+  assert.equal(appendBranchSurvey(previous, moved).branches[0].committedAt, null);
+});

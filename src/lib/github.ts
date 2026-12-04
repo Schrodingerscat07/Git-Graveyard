@@ -7,7 +7,7 @@ export class GitHubError extends Error {
   }
 }
 
-export async function github<T>(path: string, token?: string, query?: Record<string, string>) {
+export async function github<T>(path: string, token?: string, query?: Record<string, string>, fresh = false) {
   const url = new URL('https://api.github.com' + path);
   url.search = new URLSearchParams(query).toString();
   let response: Response;
@@ -17,7 +17,7 @@ export async function github<T>(path: string, token?: string, query?: Record<str
         Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28',
         'User-Agent': 'GitGraveyard', ...(token ? { Authorization: 'Bearer ' + token } : {})
       },
-      ...(token ? { cache: 'no-store' as const } : { next: { revalidate: 60 } }),
+      ...(token || fresh ? { cache: 'no-store' as const } : { next: { revalidate: 60 } }),
       redirect: 'manual', signal: AbortSignal.timeout(12000)
     });
   } catch {
@@ -106,19 +106,7 @@ export async function readRepository(value: string, token: string | undefined, p
     default_branch: data.default_branch, html_url: data.html_url, private: data.private,
     stargazers_count: data.stargazers_count, language: data.language
   };
-  if (commit) {
-    const { data: item, hasMore } = await github<Commit & {
-      stats: { additions: number; deletions: number };
-      files?: { filename: string; status: string }[];
-    }>(base + '/commits/' + encode(commit), token, { per_page: '30' });
-    return {
-      sha: item.sha, message: item.commit.message,
-      authoredAt: item.commit.author?.date,
-      additions: item.stats.additions, deletions: item.stats.deletions,
-      changedFiles: (item.files ?? []).map(file => ({ key: file.filename, title: file.filename, detail: file.status })),
-      partial: hasMore
-    } satisfies CommitDetail;
-  }
+  if (commit) return readCommitDetail(base, commit, token);
   if (section) return repositoryPage(base, repository.default_branch, section, page, token);
   const records = await Promise.all(sections.map(async name => {
     if (name === 'files') return [name, { deferred: true }] as const;
@@ -132,6 +120,23 @@ export async function readRepository(value: string, token: string | undefined, p
     repository, source: connected ? 'connected' : 'public', syncedAt: new Date().toISOString(),
     records: Object.fromEntries(records) as Snapshot['records']
   } satisfies Snapshot;
+}
+
+export async function readCommitDetail(base: string, sha: string, token?: string): Promise<CommitDetail> {
+  const { data: item, hasMore } = await github<Commit & {
+    stats: { additions: number; deletions: number };
+    parents?: { sha: string }[];
+    files?: { filename: string; status: string; patch?: string }[];
+  }>(base + '/commits/' + encode(sha), token, { per_page: '30' });
+  return {
+    sha: item.sha, message: item.commit.message,
+    authoredAt: item.commit.author?.date, author: item.commit.author?.name,
+    firstParent: item.parents?.[0]?.sha,
+    additions: item.stats.additions, deletions: item.stats.deletions,
+    changedFiles: (item.files ?? []).map(file => ({ key: file.filename, title: file.filename, detail: file.status, patch: file.patch ? file.patch.slice(0, 8000) + (file.patch.length > 8000 ? "\n[Diff excerpt ends here]" : "") : undefined })),
+    partial: hasMore,
+    filesAvailable: Array.isArray(item.files)
+  };
 }
 
 export function privateJson(data: unknown, status = 200, retryAfter?: number) {

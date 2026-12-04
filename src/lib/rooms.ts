@@ -2,7 +2,7 @@ export const hallBackdrop = '/mansion-hall.webp';
 
 export const rooms = [
   { id: 'hall', name: 'Entrance Hall', description: '', image: hallBackdrop, position: '50% 50%', zoom: 1 },
-  { id: 'graveyard', name: 'Branch Graveyard', description: 'Mist gathers beyond the ironwork of the manor grounds.', image: '/mansion-gate.webp', position: '25% 77%', zoom: 1.44 },
+  { id: 'graveyard', name: 'Branch Graveyard', description: 'Mist gathers beyond the ironwork of the manor grounds.', image: '/branch-graveyard.webp', position: '50% 55%', zoom: 1 },
   { id: 'dungeon', name: 'Dungeon', description: 'Iron bars cast long shadows across the lower passage.', image: hallBackdrop, position: '5% 75%', zoom: 1.68 },
   { id: 'basement', name: 'Basement', description: 'A low, unlit stair leads beneath the house.', image: hallBackdrop, position: '48% 90%', zoom: 1.7 },
   { id: 'library', name: 'Library', description: 'The lamplight catches the edges of the archive shelves.', image: hallBackdrop, position: '94% 72%', zoom: 1.53 },

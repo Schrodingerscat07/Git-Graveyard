@@ -6,7 +6,7 @@ import { SkipForward } from 'lucide-react';
 export const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
 const entranceDurationMs = 10_000;
 
-export function Entrance({ onFinish }: { onFinish: () => void }) {
+export function Entrance({ onFinish, gentle }: { onFinish: () => void; gentle: boolean }) {
   const skip = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -24,6 +24,7 @@ export function Entrance({ onFinish }: { onFinish: () => void }) {
 
   return <section className="entrance" aria-labelledby="entrance-title"
     onKeyDown={event => { if (event.key === 'Escape') onFinish(); }}>
+    <div className="intro-doorway" data-gentle={gentle} aria-hidden="true" />
     <div className="entrance-title">
       <div className="ornament" aria-hidden="true"><span /><i /><span /></div>
       <h1 id="entrance-title">Git<span>Graveyard</span></h1>

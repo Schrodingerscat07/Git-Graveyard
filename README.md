@@ -4,6 +4,10 @@ Every repository has its ghosts.
 
 GitGraveyard opens at the gates of a Victorian mansion. Enter a public GitHub repository, connect a GitHub App installation, or browse the labeled fictional demo. Selecting a repository starts a skippable cinematic entrance. In the Entrance Hall, choose Investigate repository to reopen the repository ledger. Use room doors or the map to travel. Room URLs such as `/mansion/library` also open directly without an active repository. The repository ledger exposes live metadata and five collections for later mansion features.
 
+## Roadmap
+
+See [START_HERE.md](START_HERE.md) for the 16-stage 3D roadmap, [UI_UX.md](UI_UX.md) for shared controls and [STATUS.md](STATUS.md) for the verified baseline.
+
 ## Local development
 
 Use Node.js 22 or newer.
@@ -27,15 +31,31 @@ GitHub issues an expiring user token after OAuth with state and PKCE. The server
 ## Application layout
 
 - `src/app` contains the landing route and server-only authentication and data endpoints.
-- `src/components` contains the layered 2.5D landing interface, preferences, environmental audio and repository provider.
+- `src/components` contains the shared scenes, playable 3D Graveyard, preferences, environmental audio and repository provider.
 - `src/lib` contains GitHub requests, repository models, session cryptography and the demo fixture.
 - `.kiro` contains the phase specification and project steering.
 - `public/mansion-gate.webp` is the original gate scene. The original `public/mansion-hall.webp` supplies the hall backdrop. The supplied reference images are kept in the local builder kit under `references/` and `stages/`. See [UI_UX.md](UI_UX.md) for design standards.
 
-GitHub paginates branches, commits, contributors, pull requests and authorized repository lists. The Files collection and commit details load when opened. Repository collections are capped at 20 pages. File pagination slices the default branch tree returned by GitHub. Large trees may be marked partial by GitHub and the ledger reports that condition. The selected repository is held in the root React provider and resets on full refresh. The current build includes the exterior, cinematic entrance, mansion map, eight navigable room scenes, and repository ledger. The Entrance Hall heart reports a provisional index based on loaded branches and open pull requests, with coverage and unknowns visible. The clock records snapshot receipt time and the portraits use the loaded contributors. Two inspectable commit echoes can appear in the hall. Their evidence opens in the shared panel, and the ambient and motion settings apply to the scene. The Branch Graveyard uses branch-tip commit dates to surface possibly stale candidates and can compare a branch with the default branch on demand. It shows partial and unknown coverage when GitHub data is incomplete. Selecting a ritual source saves it in the current repository session for a later stage.
+GitHub paginates branches, commits, contributors, pull requests and authorized repository lists. The Files collection and commit details load when opened. Repository collections are capped at 20 pages. File pagination slices the default branch tree returned by GitHub. Large trees may be marked partial by GitHub and the ledger reports that condition. The selected repository is held in the root React provider and resets on full refresh. The current build includes the exterior, cinematic entrance, mansion map, eight navigable room scenes, and repository ledger. The Entrance Hall heart reports a provisional index based on loaded branches and open pull requests, with coverage and unknowns visible. The clock records snapshot receipt time and the portraits use the loaded contributors. Two inspectable commit echoes can appear in the hall. Their evidence opens in the shared panel, and the ambient and motion settings apply to the scene. The Branch Graveyard uses branch-tip commit dates to surface possibly stale candidates and can compare a branch with the default branch on demand. It shows partial and unknown coverage when GitHub data is incomplete. Selecting a ritual source saves it in the current repository session for a later stage. The Graveyard’s Buried memories action scans up to eight recent default-branch commits for explicit file removals and links evidence to GitHub. Inspect a ghost to open its rotatable WebGL relief. In the 3D Graveyard, drag to look around, use the camera controls to walk or turn, and open coffins or inspect moving echoes in the scene. The Objects in the grounds index provides the same actions by keyboard and without WebGL. With scares enabled and reduced motion off, mansion rooms can show a short, silent doorway encounter at randomized intervals.
 
 ```sh
 node --experimental-strip-types --test tests/*.test.mjs
 npm run typecheck
 npm run build
 ```
+
+## Advanced investigations and hosting
+
+Use a Node.js host for GitHub data routes. Apply the GitHub App configuration above for authorized private repositories. The Dungeon needs Checks read permission to see private-repository check runs.
+
+The merge ritual requires Git with merge-tree support on the server PATH, a writable temporary directory, and outbound HTTPS to GitHub. It fetches two exact branch tips into a temporary bare repository with history limited to 300 commits per tip. Repositories over 25,000 KiB according to GitHub are outside the simulation limit.
+
+The Basement sends exact npm package names and versions to OSV when you choose Scan lockboxes. Dependency and module scans are bounded and may report partial coverage. Historical mode compares file paths. Restoration checks individual PRs from the original session snapshot.
+
+See TOOL_USAGE.md for visual asset provenance and STATUS.md for verification and remaining work.
+
+## Play the mansion
+
+Open the Entrance Hall, then choose Explore in first person. Hold WASD to move, drag or use arrow keys to look, and press E near a marked exhibit to open its room investigation. Touch users can hold the on-screen movement and look controls. Escape returns to the room page. The map offers direct navigation and remains available without WebGL. Uncheck No jump scares in Settings to enable the room-specific apparitions, including two encounters above eye level. Reduced motion suppresses those encounters.
+
+The room geometry, procedural surface textures, webs and apparition meshes are original project code. The user-supplied overhead reference was used for pose direction only. The restoration demo is fictional. Live restoration checks PR records from the selected repository and treats inaccessible records as unknown.

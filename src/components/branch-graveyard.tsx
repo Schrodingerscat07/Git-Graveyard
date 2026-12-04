@@ -1,11 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { appendBranchSurvey, branchAge, branchStatus, defaultInactivityDays, type BranchActivity, type BranchComparison, type BranchStatus, type BranchSurvey, type RitualSource } from '@/lib/branches';
 import { demoBranchComparison, demoBranchSurvey } from '@/lib/demo-branches';
 import type { RepoSession } from '@/lib/repository';
-import { type GhostEntity, maxVisibleSpecters, hallAmbientCount } from '@/lib/ghosts';
-import { HallSpecters } from './spectral-creature';
+import type { Memory } from '@/lib/memories';
+import { GraveyardWorldEntry } from './graveyard-world-entry';
+import { GhostModelToggle } from './ghost-model-toggle';
+
+class BranchRequestError extends Error {
+  constructor(message: string, readonly retryAt?: number) {
+    super(message);
+  }
+}
 
 function context(session: RepoSession) {
   return session.source === 'demo' ? 'Fictional demo' : 'Live GitHub';
@@ -15,7 +22,11 @@ async function readBranches<T>(url: string, source: RepoSession['source'], param
   const query = new URLSearchParams({ url, source, ...params });
   const response = await fetch('/api/repository/branches?' + query, { signal });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error ?? 'GitHub branch evidence is unavailable.');
+  if (!response.ok) {
+    const seconds = Number(response.headers.get('retry-after'));
+    throw new BranchRequestError(data.error ?? 'GitHub branch evidence is unavailable.',
+      response.status === 429 && seconds > 0 ? Date.now() + seconds * 1000 : undefined);
+  }
   return data as T;
 }
 
@@ -28,8 +39,9 @@ const groups: { status: BranchStatus; label: string; empty: string }[] = [
 
 export type BranchSelection = { branch: BranchActivity; survey: BranchSurvey; days: number };
 
-export function BranchGraveyard({ session, ritual, onSelect, activeBranch }: {
-  session: RepoSession; ritual?: RitualSource; onSelect: (selection: BranchSelection) => void; activeBranch?: string;
+export function BranchGraveyard({ session, ritual, onSelect, memories, onMemory, paused, reduced }: {
+  session: RepoSession; ritual?: RitualSource; onSelect: (selection: BranchSelection) => void;
+  memories: Memory[]; onMemory: (memory?: Memory) => void; paused: boolean; reduced: boolean;
 }) {
   const [survey, setSurvey] = useState<BranchSurvey | null>(null);
   const [days, setDays] = useState(defaultInactivityDays);
@@ -37,6 +49,8 @@ export function BranchGraveyard({ session, ritual, onSelect, activeBranch }: {
   const [retry, setRetry] = useState(0);
   const [loading, setLoading] = useState(session.source !== 'demo');
   const [error, setError] = useState('');
+  const [retryAt, setRetryAt] = useState<number>();
+  const [now, setNow] = useState(0);
   const { source, repository } = session;
 
   useEffect(() => {
@@ -44,14 +58,17 @@ export function BranchGraveyard({ session, ritual, onSelect, activeBranch }: {
     const controller = new AbortController();
     setLoading(true);
     setError('');
+    setRetryAt(undefined);
     readBranches<BranchSurvey>(repository.html_url, source, { page: String(page) }, controller.signal).then(next => {
       if (controller.signal.aborted) return;
       setSurvey(previous => {
-        if (page === 1 || !previous) return next;
+        if (!previous) return next;
         return appendBranchSurvey(previous, next);
       });
     }).catch(problem => {
-      if (!controller.signal.aborted) setError(problem instanceof Error ? problem.message : 'Branch activity is unavailable.');
+      if (controller.signal.aborted) return;
+      setError(problem instanceof Error ? problem.message : 'Branch activity is unavailable.');
+      if (problem instanceof BranchRequestError) setRetryAt(problem.retryAt);
     }).finally(() => {
       if (!controller.signal.aborted) setLoading(false);
     });
@@ -59,41 +76,54 @@ export function BranchGraveyard({ session, ritual, onSelect, activeBranch }: {
   }, [source, repository.html_url, page, retry]);
 
   const current = source === 'demo' ? demoBranchSurvey : survey;
+  const waitUntil = Math.max(retryAt ?? 0, current?.activityRetryAt ?? 0);
+  useEffect(() => {
+    if (!waitUntil) return;
+    function update() { setNow(Date.now()); }
+    update();
+    const timer = window.setInterval(() => {
+      update();
+      if (Date.now() >= waitUntil) window.clearInterval(timer);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [waitUntil]);
+  const waiting = waitUntil > (now || Date.now());
+  const waitLabel = waiting
+    ? 'Retry in about ' + Math.max(1, Math.ceil((waitUntil - (now || Date.now())) / 60_000)) + ' min'
+    : 'Retry branch survey';
+  const hasSurveyProblem = Boolean(error || current?.activityWarning);
   const results = groups.map(group => ({
     ...group, branches: current?.branches.filter(branch =>
       branchStatus(branch, current.defaultBranch, current.asOf, days) === group.status) ?? []
   }));
   const stale = results[0].branches;
-  function ghostId(name: string) {
-    return [source, repository.id, 'branches', name].join(':');
-  }
-  const ghosts: GhostEntity[] = stale.slice(0, maxVisibleSpecters - hallAmbientCount).map(branch => ({
-    id: ghostId(branch.name), section: 'branches', entry: { key: branch.name, title: branch.name }
-  }));
+  const ghosts = useMemo(() => current ? current.branches
+    .filter(branch => branchStatus(branch, current.defaultBranch, current.asOf, days) === 'stale')
+    .slice(0, 2).map(branch => ({ branch, survey: current, days })) : [], [current, days]);
   function select(branch: BranchActivity) {
     if (current) onSelect({ branch, survey: current, days });
   }
 
   return <>
-    <HallSpecters entities={ghosts} ambient={false} selected={activeBranch ? ghostId(activeBranch) : undefined} disabled={false}
-      onInspect={entity => {
-        const branch = stale.find(item => item.name === entity.entry.key);
-        if (branch) select(branch);
-      }} />
+    <GraveyardWorldEntry memories={memories} branches={ghosts} paused={paused} reduced={reduced}
+      onMemory={onMemory} onBranch={onSelect} />
     <section className="gate-panel graveyard-ledger" aria-label="Branch survey">
-      <div className="survey-toolbar">
-        <div><strong>Branch survey</strong><p>{context(session)} · {repository.full_name}</p></div>
-        <label>Inactivity threshold <select value={days} onChange={event => setDays(Number(event.target.value))}>
-          {[30, 60, 90, 180].map(value => <option key={value} value={value}>{value} days</option>)}
-        </select></label>
-      </div>
+      <div className="survey-heading"><strong>Branch survey</strong><span>{context(session)} · {repository.full_name}</span></div>
       {ritual && <p role="status" className="graveyard-source">Ritual source selected · <code>{ritual.name}</code></p>}
-      {error && <p className="notice" role="alert">Branch coverage is unknown for this page. {error}</p>}
+      {error && <p className="notice" role="alert">{waiting ? 'GitHub has paused this survey.' : error}</p>}
       {loading && <p role="status">Reading branch activity…</p>}
       {current && <>
-        {current.activityWarning && !error && <p className="notice" role="status">Some branch dates are unknown. {current.activityWarning}</p>}
-        <p className="survey-coverage">{current.branches.length} branches loaded{current.nextPage || current.truncated ? ' · partial coverage' : ' · all pages loaded'}</p>
-        {current.branches.length === 0 ? <p>No branches were returned by GitHub.</p> : <div className="branch-groups">
+        {current.activityWarning && !error && <p className="notice" role="status">Some branch dates are unknown. {waiting ? 'GitHub rate limit reached.' : 'Retry to check the missing dates.'}</p>}
+        <p className="survey-coverage">{current.branches.length} branches loaded · {stale.length} possibly stale · {results[2].branches.length} unknown
+          {current.nextPage || current.truncated ? ' · partial branch list' : ''}</p>
+        {current.branches.length === 0 ? <p>No branches were returned by GitHub.</p> :
+          <details className="survey-records"><summary>Inspect branch records</summary>
+          <div className="survey-toolbar">
+            <label>Inactivity threshold <select value={days} onChange={event => setDays(Number(event.target.value))}>
+              {[30, 60, 90, 180].map(value => <option key={value} value={value}>{value} days</option>)}
+            </select></label>
+          </div>
+          <div className="branch-groups">
           {results.map(group => <details key={group.status} open={group.status === 'stale' && group.branches.length > 0}>
             <summary>{group.label} <small>{group.branches.length}</small></summary>
             {group.branches.length ? <ul className="entries">
@@ -103,10 +133,11 @@ export function BranchGraveyard({ session, ritual, onSelect, activeBranch }: {
               </li>)}
             </ul> : <p>{group.empty}</p>}
           </details>)}
-        </div>}
+          </div></details>}
       </>}
-      {error && <button className="secondary" onClick={() => setRetry(value => value + 1)}>Retry branch survey</button>}
-      {!error && current?.nextPage && <button className="secondary" disabled={loading} onClick={() => setPage(current.nextPage!)}>Load more branches</button>}
+      {hasSurveyProblem && <button className="secondary" disabled={waiting || loading || source === 'demo'}
+        onClick={() => setRetry(value => value + 1)}>{waitLabel}</button>}
+      {!hasSurveyProblem && current?.nextPage && <button className="secondary" disabled={loading} onClick={() => setPage(current.nextPage!)}>Load more branches</button>}
       {current?.truncated && <p className="notice">The branch survey reached its page limit. More branches may exist.</p>}
     </section>
   </>;
@@ -167,6 +198,7 @@ export function BranchEvidence({ session, selection, ritual, onRitual }: {
       {source !== 'demo' && <a href={repository.html_url + '/tree/' + encodeURIComponent(branch.name)} target="_blank" rel="noreferrer">Open branch on GitHub</a>}
     </div>
     {ritual?.name === branch.name && <p role="status">Source saved for the future merge ritual. No simulation has run.</p>}
+    {status === 'stale' && <GhostModelToggle />}
     {pending && <p role="status">Comparing branch heads…</p>}
     {error && <p className="notice" role="alert">Ahead and behind counts are unknown. {error}</p>}
     {comparison && <section aria-label="Branch comparison">

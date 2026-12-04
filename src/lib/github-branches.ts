@@ -14,6 +14,7 @@ export async function readBranchSurvey(url: string, token: string | undefined, c
   const dates = new Map<string, Promise<string | null>>();
   const result: BranchSurvey['branches'] = [];
   let activityWarning: string | undefined;
+  let activityRetryAt: number | undefined;
   // At most five distinct commit requests at once and one branch page per survey.
   for (let start = 0; start < branches.entries.length; start += 5) {
     const batch = branches.entries.slice(start, start + 5);
@@ -23,7 +24,10 @@ export async function readBranchSurvey(url: string, token: string | undefined, c
         dates.set(headSha, github<CommitTime>(base + '/git/commits/' + encodeURIComponent(headSha), token)
           .then(({ data: commit }) => commit.committer?.date ?? null)
           .catch(error => {
-            if (error instanceof GitHubError && error.status === 429) activityWarning = error.message;
+            if (error instanceof GitHubError && error.status === 429) {
+              activityWarning = error.message;
+              activityRetryAt = Date.now() + (error.retryAfter ?? 60) * 1000;
+            }
             return null;
           }));
       }
@@ -33,7 +37,7 @@ export async function readBranchSurvey(url: string, token: string | undefined, c
       };
     })));
   }
-  return { branches: result, nextPage: branches.nextPage, truncated: branches.truncated, activityWarning,
+  return { branches: result, nextPage: branches.nextPage, truncated: branches.truncated, activityWarning, activityRetryAt,
     defaultBranch: data.default_branch, asOf: new Date().toISOString() };
 }
 

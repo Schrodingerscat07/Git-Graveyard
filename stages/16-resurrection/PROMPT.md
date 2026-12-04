@@ -3,12 +3,13 @@
 Read AGENTS.md and the previous stage status first. Work only on this stage; preserve all previous working features. Reuse components; do not rewrite the project. Reference images are visual guidance, not production assets; original hall photo is the visual anchor. Never fabricate live data or claim unavailable functionality works. Run focused tests and typecheck, update STATUS.md with actual changes and limitations, then stop. Do not create fake Kiro evidence. Commit only if the user requests it.
 
 ## Implement
-Refresh live data, compare stable identities and distinguish resolved, no longer in scope, unknown and still open. Animate disappearance only for verified resolution (e.g. PR merged/closed; branch no longer exists or no unmerged work with evidence; advisory cleared after exact version check). Merge simulations never count as real fixes. Restore lighting and show issue counts and coverage. Provide a controlled demo fixture and local real Git fixture, tests, README, deployment instructions, license inventory and honest tool usage log. Verify end-to-end and record a real working demo under three minutes.
+Build a 3D restoration sequence driven by verified GitHub refresh. Match stable identities across snapshots, separate resolved, still open, unknown and out of scope, and change lighting or retire manifestations only when evidence warrants it. Simulation results stay in Simulation mode. Provide accessible before/after evidence, fixtures, license inventory and deployment documentation. Capture a real walkthrough covering interaction, effects and runtime fallbacks.
 
 ## Acceptance check
-Run build/typecheck/tests; connect repo, inspect ghost, simulate known conflict, refresh verified change; confirm demo and live labels, no exposed secrets.
+Run full build, typecheck and tests, then verify live and demo entry, object interaction, known isolated conflict, verified refresh and restoration. Check mobile, reduced motion, fallback and navigation in every room and confirm a shareable demo and no exposed credentials.
+Apply the shared room and accessibility acceptance checks in [UI_UX.md](../../UI_UX.md).
 
 ## References
 Attach the three images in this folder: original architectural reference, feature trailer frame, related workflow trailer frame. Frames are stylized concept illustrations, not final screenshots.
 
-Timebox: 100 minutes (planning cap, not guarantee). If blocked, record limitation and keep the working application.
+Estimate the active stage after reviewing geometry, assets, and verification needs.
