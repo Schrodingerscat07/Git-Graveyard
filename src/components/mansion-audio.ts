@@ -17,10 +17,41 @@ export function createMansionAudio() {
   air.connect(low).connect(wind).connect(bus);
   air.start();
 
-  function sound(kind: 'step' | 'door' | 'scare' | 'grab' | 'repel') {
+  // Slow minor intervals with a slight detune, underneath the wind and footsteps.
+  for (const [frequency, level, rate] of [[55,.025,.063],[82.41,.014,.089],[130.81,.009,.115]]) {
+    const voice = audio.createOscillator(), envelope = audio.createGain();
+    const drift = audio.createOscillator(), modulation = audio.createGain();
+    voice.type = 'triangle';
+    voice.frequency.value = frequency;
+    voice.detune.value = frequency > 100 ? -7 : 2;
+    envelope.gain.value = level;
+    modulation.gain.value = level * .65;
+    drift.frequency.value = rate;
+    drift.connect(modulation).connect(envelope.gain);
+    voice.connect(envelope).connect(bus);
+    voice.start();
+    drift.start();
+  }
+
+  function sound(kind: 'step' | 'door' | 'scare' | 'grab' | 'repel' | 'zombie' | 'bats') {
     if (audio.state !== 'running') return;
     const start = audio.currentTime;
-    const scare = kind === 'scare' || kind === 'grab';
+    if (kind === 'bats') {
+      for (let i = 0; i < 13; i++) {
+        const t = start + i * .061 + Math.random() * .025;
+        const flap = audio.createBufferSource(), filter = audio.createBiquadFilter(), gain = audio.createGain();
+        flap.buffer = noise;
+        filter.type = 'bandpass';
+        filter.frequency.value = 950 + Math.random() * 1700;
+        gain.gain.setValueAtTime(.0001,t);
+        gain.gain.exponentialRampToValueAtTime(.07 * (1-i/16), t+.014);
+        gain.gain.exponentialRampToValueAtTime(.0001,t+.09);
+        flap.connect(filter).connect(gain).connect(bus);
+        flap.start(t,Math.random(),.1);
+      }
+      return;
+    }
+    const scare = kind === 'scare' || kind === 'grab' || kind === 'zombie';
     const length = scare ? .78 : kind === 'door' || kind === 'repel' ? .55 : .14;
     const gain = audio.createGain();
     gain.gain.setValueAtTime(.0001, start);
@@ -28,8 +59,8 @@ export function createMansionAudio() {
     gain.gain.exponentialRampToValueAtTime(.0001, start + length);
     gain.connect(bus);
     const tone = audio.createOscillator();
-    tone.type = scare ? 'triangle' : 'sine';
-    tone.frequency.setValueAtTime(scare ? 165 : kind === 'repel' ? 298 : kind === 'door' ? 72 : 54, start);
+    tone.type = kind === 'zombie' ? 'sawtooth' : scare ? 'triangle' : 'sine';
+    tone.frequency.setValueAtTime(kind === 'zombie' ? 89 : scare ? 165 : kind === 'repel' ? 298 : kind === 'door' ? 72 : 54, start);
     tone.frequency.exponentialRampToValueAtTime(scare ? 69 : kind === 'repel' ? 658 : 32, start + length);
     tone.connect(gain);
     tone.start();

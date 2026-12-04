@@ -143,3 +143,25 @@ The final local production build, typecheck, and 24 tests passed. Browser verifi
 - The Observatory now places module bodies and their links on a rotating brass orrery with a graduated base. Rotation respects reduced motion and the direct module controls remain usable. Every room displays its evidence purpose in the first-person HUD.
 - Production browser audit opened all eight expected demo investigations with no console errors. A randomly spawned zombie was observed in the approach and leg-grab states. A separate spawn was observed reaching Zombie destroyed after sustained aim. Unit coverage checks that interrupted exposure resets and that three continuous seconds cross the defeat threshold.
 - The latest browser sweep covered all room panels and shared combat. It did not independently observe a complete randomized ghost and audio cycle in every room.
+
+## Mansion encounter movement
+- The white-dress specter selects a side approach, checks the walkable lane, holds briefly and lunges along a world-space path. Zombie spawns vary in bearing, distance and pace. Pursuit accelerates and turns gradually, and gait follows distance actually traveled.
+- Typecheck and 11 focused estate and haunting tests passed. Visual timing and perceived intensity still need a local playthrough.
+
+## White Lady and Entrance Hall gallery
+Replaced the camera-facing scare portrait with a lit dress, hair and face mesh. Close encounters now hesitate, rush and turn away. Three original landscapes on the east hall wall include an oblique skull and a hollow-face relief. Typecheck and 11 focused tests passed. In-game visual and timing review is pending.
+
+## Flock and stalking angels
+Close White Lady encounters disperse into a wing-animated flock. New surface relief and facial geometry detail the Lady and zombie. Two weathered winged statues guard the hall and graveyard, following outside the camera frustum within their room and stopping during calm settings. Typecheck and 11 targeted tests passed. Visual realism, flock timing and statue behavior still need an in-browser check.
+
+## Reference-guided creature revision
+Angel eyes now track the camera independently of the frozen statue, with bounded yaw and pitch. Reworked the reaching stone hands, brows and curls, zombie jaw and grasping fingers, and the White Lady's long hair and pleated silhouette. Reference photos served as visual guidance. Typecheck and 11 focused tests passed. Visual resemblance and gaze readability at gameplay distance await browser review.
+
+## Character art, December 4, 2026
+Generated three original full-body PNG character studies with ImageGen and saved them in assets/characters for art review before animation.
+
+## Animated character models
+Integrated three locally served skinned GLBs reconstructed from the approved single-view artwork. Fronts retain 1024 × 1536 source textures. Side and rear detail is inferred. The angel steps offscreen, the zombie staggers and seizes, and the White Lady drifts through her lunge and bat transition. Verified Three.js decoding and vertex deformation for all four clips, typecheck and 26 tests. Visual acceptance from multiple angles in the running game is pending.
+
+## Entrance Hall angel gallery and audio, December 4
+Added five inward-facing wall sentinels per side, independent neck tracking, three original generated oil paintings, a layered ambient score, a zombie spawn sting and a bat-wing burst. Verified independent cloned head bones, typecheck and 26 tests. In-game visual and listening review is pending.

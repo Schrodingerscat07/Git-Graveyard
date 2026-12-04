@@ -8,6 +8,8 @@ import { evidence, ExplorerMap, type PlayerPosition } from './explorer-map';
 import { buildMansion } from './mansion-architecture';
 import { createMansionAudio } from './mansion-audio';
 import { buildTorchDefense, type DefenseStatus } from './mansion-torch';
+import { mountCreature } from './creature-model';
+import { buildAngels, buildFlock } from './mansion-creatures';
 import { makeApparition } from './mansion-apparition';
 import { disposeScene } from './graveyard-geometry';
 
@@ -82,11 +84,13 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, paused
       ghost.visible = false;
       scene.add(ghost);
     }
-    const portraitTexture = new T.TextureLoader().load('/spectres/manor-ghost.webp');
-    portraitTexture.colorSpace = T.SRGBColorSpace;
-    const portraitMaterial = new T.MeshBasicMaterial({ map: portraitTexture, transparent: true, depthWrite: false, opacity: 0 });
-    const visitor = new T.Mesh(new T.PlaneGeometry(1.45, 2.42), portraitMaterial);
+    const modelLife = new AbortController();
+    const visitor = makeApparition('graveyard', true);
+    visitor.scale.setScalar(1.16);
     scene.add(visitor);
+    const drift = mountCreature(visitor, "white-lady", modelLife.signal, -.89);
+    const angels = buildAngels(scene, modelLife.signal);
+    const flock = buildFlock(scene);
     visitor.visible = false;
     let hasVisitor = false;
     const ray = new T.Raycaster();
@@ -96,10 +100,15 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, paused
     const closeGhost = new T.Vector3();
     const meshes = [...targets.keys()];
     let audio: ReturnType<typeof createMansionAudio> | undefined;
-    const torch = buildTorchDefense(scene, camera, setDefense, sound => audio?.sound(sound));
+    const torch = buildTorchDefense(scene, camera, setDefense, sound => audio?.sound(sound), modelLife.signal);
     let nextStep = 0;
     let nextScare = performance.now() + 7000 + Math.random() * 7500;
+    const scareStart = new T.Vector3();
     let scareUntil = 0;
+    let batsHeard = false;
+    let hesitation = 0;
+    let rush = 0;
+    let scareBegan = 0;
 
     function enableAudio() {
       if (callbacks.current.muted || !window.AudioContext) return;
@@ -186,7 +195,7 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, paused
       const key = bindings[event.code];
       if (key) held.delete(key);
     }
-    function clear() { held.clear(); }
+    function clear() { held.clear(); if (document.hidden) audio?.mute(true); }
     function dragStart(event: PointerEvent) {
       if (event.button !== 0) return;
       enableAudio();
@@ -271,7 +280,7 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, paused
         held.clear();
         if (document.pointerLockElement === container) document.exitPointerLock();
       }
-      audio?.mute(state.muted || state.paused);
+      audio?.mute(state.muted || state.paused || document.hidden || mapVisible.current);
       const oldX = camera.position.x;
       const oldZ = camera.position.z;
       if (wasPaused && !state.paused) container?.focus({ preventScroll: true });
@@ -361,11 +370,12 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, paused
       ghost.visible = active && !hasVisitor;
       visitor.visible = active && hasVisitor;
       if (visitor.visible) {
+        visitor.traverse(part => { if (part instanceof T.Mesh) part.material.opacity = .97; });
         const progress = T.MathUtils.smoothstep(now, hauntStarted, hauntUntil);
         visitor.position.lerpVectors(hauntOrigin, hauntTarget, progress);
         visitor.position.y = Math.max(visitor.position.y, groundElevation(visitor.position.x, visitor.position.z) + 1.28);
-        visitor.lookAt(camera.position.x, visitor.position.y, camera.position.z);
-        portraitMaterial.opacity = Math.min(1, (now - hauntStarted) / 370, (hauntUntil - now) / 540) * .86;
+        visitor.rotation.set(0, Math.atan2(hauntTarget.x - hauntOrigin.x, hauntTarget.z - hauntOrigin.z), 0);
+
       }
       if (ghost.visible) {
         const progress = T.MathUtils.smoothstep(now, hauntStarted, hauntUntil);
@@ -377,24 +387,55 @@ export function MansionExplorer({ startRoom, reduced, noScares, restored, paused
         if (now >= nextScare) nextScare = now + 4200 + Math.random() * 6200;
       } else if (now >= nextScare) {
         camera.getWorldDirection(direction);
-        closeGhost.copy(camera.position).addScaledVector(direction, 1.35);
-        if (canWalk(closeGhost.x, closeGhost.z) && Math.abs(direction.y) < .73) {
-          scareUntil = now + 650;
+        const side = Math.random() < .5 ? -1 : 1;
+        const angle = Math.atan2(direction.x, direction.z) + side * (.22 + Math.random() * .36);
+        closeGhost.set(Math.sin(angle), 0, Math.cos(angle));
+        scareStart.copy(camera.position).addScaledVector(closeGhost, 2.5 + Math.random() * .7);
+        closeGhost.multiplyScalar(1.35).add(camera.position);
+        const clearApproach = [0, .2, .4, .6, .8, 1].every(t =>
+          canWalk(T.MathUtils.lerp(scareStart.x, closeGhost.x, t), T.MathUtils.lerp(scareStart.z, closeGhost.z, t)));
+        if (clearApproach && Math.abs(direction.y) < .73) {
+          hesitation = 300 + Math.random() * 700;
+          rush = 420 + Math.random() * 350;
+          scareBegan = now;
+          batsHeard = false;
+          scareUntil = now + hesitation + rush + 1450;
+          hauntUntil = 0;
+          hauntAt = scareUntil + 3500 + Math.random() * 6000;
           nextScare = now + 10000 + Math.random() * 9500;
           audio?.sound('scare');
         } else nextScare = now + 2300 + Math.random() * 2700;
       }
       if (!calm && now < scareUntil) {
         visitor.visible = true;
-        visitor.position.copy(closeGhost);
-        visitor.position.y -= .29;
-        visitor.lookAt(camera.position);
-        portraitMaterial.opacity = Math.min(.93, (scareUntil - now) / 240);
+        const age = now - scareBegan;
+        const advance = T.MathUtils.smootherstep(age, hesitation, hesitation + rush);
+        const retreat = T.MathUtils.smootherstep(age, hesitation + rush + 150, scareUntil - scareBegan);
+        visitor.position.lerpVectors(scareStart, closeGhost, advance);
+        const footfall = Math.sin(advance * Math.PI * 3 + retreat * Math.PI * 4);
+        visitor.position.y = groundElevation(visitor.position.x, visitor.position.z) + 1.04 + .034 * Math.abs(footfall);
+        visitor.rotation.set(.12 * Math.sin(advance * Math.PI), Math.atan2(closeGhost.x - scareStart.x,
+          closeGhost.z - scareStart.z), .032 * footfall);
+        const visibility = Math.min(1, age / 220, 1 - T.MathUtils.smoothstep(age, hesitation + rush + 150, hesitation + rush + 530));
+        visitor.traverse(part => {
+          if (part instanceof T.Mesh) {
+            part.material.transparent = true;
+            part.material.opacity = visibility;
+          }
+        });
       }
+      if (visitor.visible && !calm) drift("Drift", dt);
+      if (!calm && !batsHeard && now < scareUntil && now > scareBegan + hesitation + rush + 150) {
+        batsHeard = true;
+        audio?.sound('bats');
+      }
+      flock(visitor.position, calm || now >= scareUntil ? -1 : (now - scareBegan - hesitation - rush - 150) / 1000);
+      angels(camera, dt, calm || document.hidden);
       renderer.render(scene, camera);
     }
     frame = requestAnimationFrame(animate);
     return () => {
+      modelLife.abort();
       cancelAnimationFrame(frame);
       commands.current = null;
       observer.disconnect();

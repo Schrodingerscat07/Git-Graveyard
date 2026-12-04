@@ -2,13 +2,14 @@ import * as T from 'three';
 import { canWalk, groundElevation, roomAt } from '@/lib/mansion-floor';
 import { advanceExposure, defenseStage, exposureRequired } from '@/lib/torch-defense';
 import type { RoomId } from '@/lib/rooms';
+import { mountCreature } from './creature-model';
 import { buildZombie } from './mansion-zombie';
 
 export type DefenseStatus = { stage: 'idle' | 'approaching' | 'grabbed' | 'repelled'; percent: number };
 const idle: DefenseStatus = { stage: 'idle', percent: 0 };
 
 export function buildTorchDefense(scene: T.Scene, camera: T.PerspectiveCamera, onChange: (status: DefenseStatus) => void,
-  play: (sound: 'grab' | 'repel') => void) {
+  play: (sound: 'grab' | 'repel' | 'zombie') => void, signal: AbortSignal) {
   scene.add(camera);
   const torch = new T.Group();
   torch.position.set(.34, -.31, -.58);
@@ -34,6 +35,7 @@ export function buildTorchDefense(scene: T.Scene, camera: T.PerspectiveCamera, o
 
   const zombie = buildZombie();
   const root = zombie.root;
+  const animateModel = mountCreature(root, "zombie", signal);
   root.visible = false;
   scene.add(root);
   const forward = new T.Vector3();
@@ -41,6 +43,9 @@ export function buildTorchDefense(scene: T.Scene, camera: T.PerspectiveCamera, o
   const center = new T.Vector3();
   let next = performance.now() + 12500 + Math.random() * 8500;
   let elapsed = 0;
+  let velocity = 0;
+  let gait = 0;
+  let pace = 1;
   let defeatedAt = 0;
   let stage: DefenseStatus['stage'] = 'idle';
   let percent = 0;
@@ -56,16 +61,24 @@ export function buildTorchDefense(scene: T.Scene, camera: T.PerspectiveCamera, o
     const player = camera.position;
     camera.getWorldDirection(forward);
     const heading = Math.atan2(forward.x, forward.z);
-    for (const turn of [0, .65, -.65, 1.3, -1.3, Math.PI]) {
+    const side = Math.random() < .5 ? -1 : 1;
+    for (const turn of [side * (1.15 + Math.random() * 1.8), -side * 1.6, Math.PI, side * .8]) {
       const angle = heading + turn + (Math.random() - .5) * .35;
-      for (const distance of [4.4, 3.4, 2.55]) {
+      for (const distance of [4.1 + Math.random() * 1.4, 3.4, 2.8]) {
         const x = player.x + Math.sin(angle) * distance;
         const z = player.z + Math.cos(angle) * distance;
         if (roomAt(x, z) !== room || !canWalk(x, z)) continue;
         root.position.set(x, groundElevation(x, z), z);
+        if (!clearLine()) continue;
+        root.rotation.y = Math.atan2(player.x - x, player.z - z);
+        velocity = 0;
+        gait = Math.random() * Math.PI * 2;
+        pace = .78 + Math.random() * .42;
+        zombie.pose(gait, false, 0);
         root.visible = true;
         elapsed = 0;
         update('approaching');
+        play('zombie');
         return true;
       }
     }
@@ -100,7 +113,7 @@ export function buildTorchDefense(scene: T.Scene, camera: T.PerspectiveCamera, o
     }
     if (stage === 'repelled') {
       const completion = T.MathUtils.clamp((now - defeatedAt) / 720, 0, 1);
-      zombie.pose(now / 1000, true, completion);
+      zombie.pose(gait, true, completion);
       if (completion === 1) {
         root.visible = false;
         next = now + 15000 + Math.random() * 14500;
@@ -113,15 +126,24 @@ export function buildTorchDefense(scene: T.Scene, camera: T.PerspectiveCamera, o
     const dx = player.x - root.position.x;
     const dz = player.z - root.position.z;
     const distance = Math.hypot(dx, dz);
-    if (stage !== 'grabbed' && distance > 1 && elapsed === 0) {
-      const speed = .97 * delta / distance;
+    const heading = Math.atan2(dx, dz);
+    const turn = Math.atan2(Math.sin(heading - root.rotation.y), Math.cos(heading - root.rotation.y));
+    root.rotation.y += T.MathUtils.clamp(turn, -3 * delta, 3 * delta);
+    const pursuing = stage !== 'grabbed' && distance > 1 && elapsed === 0;
+    const targetSpeed = pursuing ? pace * (distance < 2.5 ? 1.45 : 1) * (.84 + .16 * Math.sin(gait)) : 0;
+    velocity = T.MathUtils.damp(velocity, targetSpeed, 4, delta);
+    if (pursuing) {
+      const beforeX = root.position.x;
+      const beforeZ = root.position.z;
+      const speed = velocity * delta * Math.max(0, Math.cos(turn)) / distance;
       const x = root.position.x + dx * speed;
       const z = root.position.z + dz * speed;
       if (canWalk(x, root.position.z)) root.position.x = x;
       if (canWalk(root.position.x, z)) root.position.z = z;
+      gait += 6.6 * Math.hypot(root.position.x - beforeX, root.position.z - beforeZ);
       root.position.y = groundElevation(root.position.x, root.position.z);
     }
-    root.rotation.y = Math.atan2(dx, dz);
+
     camera.getWorldDirection(forward);
     center.copy(root.position).y += stage === 'grabbed' ? .67 : 1.17;
     aim.copy(center).sub(player);
@@ -134,7 +156,8 @@ export function buildTorchDefense(scene: T.Scene, camera: T.PerspectiveCamera, o
       defeatedAt = now;
       play('repel');
     } else if (outcome === 'grabbed' && stage !== 'grabbed') play('grab');
-    zombie.pose(now / 1000, outcome === 'grabbed', 0);
+    animateModel(outcome === 'grabbed' ? 'Seize' : 'Stagger', outcome === 'grabbed' ? delta : delta * velocity);
+    zombie.pose(gait, outcome === 'grabbed', 0);
     update(outcome, Math.floor(elapsed / exposureRequired * 100));
   }
 
